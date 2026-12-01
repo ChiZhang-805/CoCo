@@ -56,11 +56,15 @@ jobs:
           sleep 20
           xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-light.png
           xcrun simctl ui "$DEVICE" appearance dark
-          sleep 2
+          xcrun simctl terminate "$DEVICE" org.coco.ios
+          xcrun simctl launch "$DEVICE" org.coco.ios --ui-testing --reset --sample
+          sleep 10
           xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-dark.png
           xcrun simctl ui "$DEVICE" appearance light
           xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large
-          sleep 2
+          xcrun simctl terminate "$DEVICE" org.coco.ios
+          xcrun simctl launch "$DEVICE" org.coco.ios --ui-testing --reset --sample
+          sleep 10
           xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-large-text.png
           xcrun simctl ui "$DEVICE" content_size large
       - name: Test native interaction
