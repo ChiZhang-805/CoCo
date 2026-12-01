@@ -62,6 +62,8 @@ XCUITest 检查提交后前后台恢复 UUID 相同、显式确认、进程重�
 
 ## TestFlight 接续
 
+当前按用户要求暂不上传 TestFlight，也不执行签名、App 创建或分发操作。本阶段只完成原生模拟器画框、交互验证和交接；下面保留未来接续所需信息。
+
 已阅读 NAVA 的 Apple 聊天及构建经验，只复用工具链方法；未读取或复制其签名私钥。按用户约定，CoCo 独立 App 由用户人工创建。
 
 当前 `org.coco.ios` 是工程占位 Bundle ID，尚未验证注册可用；首次注册前确定最终 ID，并在 App Store Connect 与 Xcode 中保持一致。后续需要 CoCo 的 App 记录、Apple Developer Team、匹配的分发签名与 profile、App Store Connect 上传权限。签名材料不得入库，也不自动采用其他项目的 API Key。
