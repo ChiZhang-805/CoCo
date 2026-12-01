@@ -6,6 +6,8 @@ final class CoCoUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"] + (reset ? ["--reset"] : [])
         app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Ask"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Ask"].tap()
         return app
     }
 

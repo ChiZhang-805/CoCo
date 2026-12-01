@@ -23,6 +23,7 @@ final class SpeechInput {
         let id = UUID()
         sessionID = id
         let microphone = await AVAudioApplication.requestRecordPermission()
+        guard sessionID == id, !Task.isCancelled else { return }
         guard microphone else {
             permissionDenied = true
             issue = "Microphone access is off. Your draft is saved."
