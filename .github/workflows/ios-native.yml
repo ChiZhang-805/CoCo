@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -40,8 +40,29 @@ jobs:
           DEVICE=$(xcrun simctl create "CoCo iPhone 15 Plus" com.apple.CoreSimulator.SimDeviceType.iPhone-15-Plus "$RUNTIME")
           echo "udid=$DEVICE" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$DEVICE"
+          open -a Simulator --args -CurrentDeviceUDID "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl status_bar "$DEVICE" override --time '9:41' --batteryState charged --batteryLevel 100
+      - name: Capture native appearances and large text
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        env:
+          DEVICE: ${{ steps.simulator.outputs.udid }}
+        run: |
+          mkdir -p clients/ios/Build/Screenshots
+          xcrun simctl install "$DEVICE" clients/ios/Build/DerivedData/Build/Products/Debug-iphonesimulator/CoCo.app
+          xcrun simctl ui "$DEVICE" appearance light
+          xcrun simctl terminate "$DEVICE" org.coco.ios || true
+          xcrun simctl launch "$DEVICE" org.coco.ios --ui-testing --reset --sample
+          sleep 20
+          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-light.png
+          xcrun simctl ui "$DEVICE" appearance dark
+          sleep 2
+          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-dark.png
+          xcrun simctl ui "$DEVICE" appearance light
+          xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large
+          sleep 2
+          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-large-text.png
+          xcrun simctl ui "$DEVICE" content_size large
       - name: Test native interaction
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
@@ -60,7 +81,7 @@ jobs:
             -skip-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
             CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/interaction.log
       - name: Check denied system microphone permission
-        if: success()
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -74,7 +95,7 @@ jobs:
             -only-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
             CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/permission.log
       - name: Check largest Dynamic Type
-        if: success()
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -88,26 +109,6 @@ jobs:
             -resultBundlePath clients/ios/Build/Accessibility.xcresult \
             -only-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable \
             CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/accessibility.log
-      - name: Capture native appearances and large text
-        if: success()
-        env:
-          DEVICE: ${{ steps.simulator.outputs.udid }}
-        run: |
-          mkdir -p clients/ios/Build/Screenshots
-          xcrun simctl install "$DEVICE" clients/ios/Build/DerivedData/Build/Products/Debug-iphonesimulator/CoCo.app
-          xcrun simctl ui "$DEVICE" appearance light
-          xcrun simctl terminate "$DEVICE" org.coco.ios || true
-          xcrun simctl launch "$DEVICE" org.coco.ios --ui-testing --reset --sample
-          sleep 3
-          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-light.png
-          xcrun simctl ui "$DEVICE" appearance dark
-          sleep 2
-          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-dark.png
-          xcrun simctl ui "$DEVICE" appearance light
-          xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large
-          sleep 2
-          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-large-text.png
-          xcrun simctl ui "$DEVICE" content_size large
       - name: Export XCTest screenshots
         if: always()
         run: |
