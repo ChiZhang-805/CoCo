@@ -1,0 +1,39 @@
+import SwiftUI
+
+struct DeviceView: View {
+    @State private var detailsPresented = false
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                RobotArtwork().frame(maxHeight: 260).padding(.top, 32)
+                Text("Ready when you are")
+                    .font(.system(.title, design: .rounded, weight: .bold))
+                    .multilineTextAlignment(.center)
+                Label("No robot connected", systemImage: "antenna.radiowaves.left.and.right.slash")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Button("Connection details", systemImage: "info.circle") { detailsPresented = true }
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color("Background"))
+        .sheet(isPresented: $detailsPresented) {
+            NavigationStack {
+                Form {
+                    LabeledContent("Robot", value: "Not connected")
+                    LabeledContent("Task mode", value: "Local demo")
+                    Text("Robot pairing will become available with the CoCo device service.")
+                        .foregroundStyle(.secondary)
+                }
+                .navigationTitle("Connection")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { detailsPresented = false } } }
+            }
+            .presentationDetents([.medium])
+        }
+    }
+}

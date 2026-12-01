@@ -1,0 +1,76 @@
+import XCTest
+
+@MainActor
+final class CoCoUITests: XCTestCase {
+    private func launch(reset: Bool = true) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing"] + (reset ? ["--reset"] : [])
+        app.launch()
+        return app
+    }
+
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testNativePagesAndRecovery() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["sample-task"].waitForExistence(timeout: 10))
+        capture("ask")
+        app.tabBars.buttons["Tasks"].tap()
+        capture("tasks-empty")
+        app.tabBars.buttons["CoCo"].tap()
+        capture("device")
+        app.tabBars.buttons["Ask"].tap()
+        app.buttons["sample-task"].tap()
+        let field = app.textFields["request-field"].exists ? app.textFields["request-field"] : app.textViews["request-field"]
+        XCTAssertTrue(field.exists)
+        field.tap()
+        capture("keyboard")
+        app.buttons["submit-task"].tap()
+        XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
+        capture("task-ready")
+        app.buttons["Task details"].tap()
+        let identity = app.staticTexts["task-identity"].label
+        XCTAssertFalse(identity.isEmpty)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["task-identity"].label, identity)
+        capture("restored")
+        app.buttons["review-order"].tap()
+        capture("review")
+        let confirmation = app.buttons["confirm-order"]
+        if !confirmation.isHittable { app.swipeUp() }
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.tap()
+        XCTAssertTrue(app.staticTexts["Awaiting merchant"].waitForExistence(timeout: 5))
+        capture("confirmed")
+        app.terminate()
+        let relaunched = launch(reset: false)
+        relaunched.tabBars.buttons["Tasks"].tap()
+        XCTAssertTrue(relaunched.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Milk tea pickup")).firstMatch.waitForExistence(timeout: 5))
+        capture("tasks-persisted")
+    }
+
+    func testPermissionDenialKeepsDraft() throws {
+        let app = launch()
+        app.buttons["sample-task"].tap()
+        let denial = addUIInterruptionMonitor(withDescription: "Microphone permission") { alert in
+            let refuse = alert.buttons["Don’t Allow"].exists ? alert.buttons["Don’t Allow"] : alert.buttons["Don't Allow"]
+            if refuse.exists { refuse.tap(); return true }
+            return false
+        }
+        app.buttons["microphone"].tap()
+        app.tap()
+        XCTAssertTrue(app.otherElements["microphone-error"].waitForExistence(timeout: 10))
+        capture("permission-denied")
+        removeUIInterruptionMonitor(denial)
+        app.buttons["Keep typing"].tap()
+        let field = app.textFields["request-field"].exists ? app.textFields["request-field"] : app.textViews["request-field"]
+        XCTAssertTrue((field.value as? String ?? "").contains("Student Center"))
+    }
+}

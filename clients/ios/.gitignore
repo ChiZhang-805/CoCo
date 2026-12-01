@@ -1,0 +1,8 @@
+Build/
+*.xcuserstate
+xcuserdata/
+Signing.xcconfig
+ExportOptions.plist
+*.p12
+*.mobileprovision
+

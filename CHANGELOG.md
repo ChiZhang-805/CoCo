@@ -88,6 +88,17 @@
 
 ## iOS 客户端
 
+### 2026-12-01 · 未发布 · 进行中
+- 增：`clients/ios/CoCo.xcodeproj` 原生 SwiftUI 工程，包含 Ask、Tasks、CoCo 三页、系统玻璃导航与按钮、订单确认、语音权限与听写、本地模拟任务持久化及前台恢复。
+- 改：iOS 使用系统动态字体和随系统切换的浅深外观，视觉预览改由 iPhone 15 Plus 模拟器截图与同源 TestFlight 构建承担。
+- 增：`.github/workflows/ios-native.yml` 构建和 XCUITest 入口，记录实际原生画面、权限拒绝及进程重启后的任务恢复。
+- 验：已核对 Apple Landmarks、Materials、SF Symbols、导航与动效指导，原生编译与模拟器结果待云端运行。
+
+### 2026-11-19 · 未发布 · 已完成
+- 增：`clients/ios/design/` 提供英文单手输入、AX5 字号示意、麦克风拒绝和前台任务恢复四个可点击画框、PNG、同一条明确标识的奶茶模拟任务及核心与 macOS 交接说明。
+- 增：`clients/assets/theme.css` 与 `clients/assets/fonts/` 提供画框实际使用的 README 主题、字体和 OFL 许可，供多端复用。
+- 验：浏览器检查通过草稿同步、权限拒绝与设置返回、一次提交后重复只读恢复、显式确认、320/375/844 像素宽布局、44 像素触控目标及减少动态效果；已目视检查总览，原生 iOS 工程、模拟器及真机验证留待实现阶段。
+
 ## 数字操作
 
 ## UI 与设计

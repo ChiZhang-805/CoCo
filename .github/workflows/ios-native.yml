@@ -1,0 +1,84 @@
+name: CoCo native iOS
+
+on:
+  push:
+    branches: ["ios/native-liquid-glass"]
+    paths: ["clients/ios/**", ".github/workflows/ios-native.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coco-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26.3
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+      - name: Create iPhone 15 Plus simulator
+        id: simulator
+        run: |
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-26")]; print(sorted(r,key=lambda x:tuple(map(int,x["version"].split("."))))[-1]["identifier"])')
+          DEVICE=$(xcrun simctl create "CoCo iPhone 15 Plus" com.apple.CoreSimulator.SimDeviceType.iPhone-15-Plus "$RUNTIME")
+          echo "udid=$DEVICE" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl status_bar "$DEVICE" override --time '9:41' --batteryState charged --batteryLevel 100
+      - name: Build and test native interaction
+        env:
+          DEVICE: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          mkdir -p clients/ios/Build
+          xcrun simctl io "$DEVICE" recordVideo clients/ios/Build/native-interaction.mov &
+          VIDEO_PID=$!
+          trap 'kill -INT "$VIDEO_PID"; wait "$VIDEO_PID" || true' EXIT
+          xcodebuild -project clients/ios/CoCo.xcodeproj -scheme CoCo \
+            -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" \
+            -derivedDataPath clients/ios/Build/DerivedData \
+            -resultBundlePath clients/ios/Build/Interaction.xcresult \
+            CODE_SIGNING_ALLOWED=NO test | tee clients/ios/Build/xcodebuild.log
+      - name: Capture native appearances and large text
+        if: success()
+        env:
+          DEVICE: ${{ steps.simulator.outputs.udid }}
+        run: |
+          mkdir -p clients/ios/Build/Screenshots
+          xcrun simctl install "$DEVICE" clients/ios/Build/DerivedData/Build/Products/Debug-iphonesimulator/CoCo.app
+          xcrun simctl ui "$DEVICE" appearance light
+          xcrun simctl launch "$DEVICE" org.coco.ios --ui-testing --reset
+          sleep 3
+          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-light.png
+          xcrun simctl ui "$DEVICE" appearance dark
+          sleep 2
+          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-dark.png
+          xcrun simctl ui "$DEVICE" appearance light
+          xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large
+          sleep 2
+          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-large-text.png
+          xcrun simctl ui "$DEVICE" content_size large
+      - name: Export XCTest screenshots
+        if: always()
+        run: |
+          if [ -d clients/ios/Build/Interaction.xcresult ]; then
+            xcrun xcresulttool export attachments --path clients/ios/Build/Interaction.xcresult --output-path clients/ios/Build/Attachments
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coco-native-iphone-15-plus
+          path: |
+            clients/ios/Build/Screenshots/
+            clients/ios/Build/Attachments/
+            clients/ios/Build/Interaction.xcresult/
+            clients/ios/Build/xcodebuild.log
+            clients/ios/Build/native-interaction.mov
+          retention-days: 14
