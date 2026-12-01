@@ -11,7 +11,7 @@ struct TaskRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(task.title).font(.headline).foregroundStyle(.primary)
-                Text(task.status.title).font(.subheadline).foregroundStyle(.secondary)
+                Text(task.status.title).font(.subheadline).foregroundStyle(Color("SecondaryText"))
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

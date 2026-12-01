@@ -3,8 +3,9 @@ import SwiftUI
 struct DemoLabel: View {
     var body: some View {
         Label("Demo", systemImage: "play.circle")
+            .labelStyle(.titleAndIcon)
             .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color("SecondaryText"))
             .accessibilityLabel("Simulation mode")
     }
 }

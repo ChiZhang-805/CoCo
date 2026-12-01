@@ -13,7 +13,7 @@ struct DeviceView: View {
                     .multilineTextAlignment(.center)
                 Label("No robot connected", systemImage: "antenna.radiowaves.left.and.right.slash")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color("SecondaryText"))
                 Button("Connection details", systemImage: "info.circle") { detailsPresented = true }
                     .buttonStyle(.glass)
                     .controlSize(.large)
@@ -28,7 +28,7 @@ struct DeviceView: View {
                     LabeledContent("Robot", value: "Not connected")
                     LabeledContent("Task mode", value: "Local demo")
                     Text("Robot pairing will become available with the CoCo device service.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color("SecondaryText"))
                 }
                 .navigationTitle("Connection")
                 .navigationBarTitleDisplayMode(.inline)

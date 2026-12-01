@@ -21,20 +21,20 @@ struct TaskDetailView: View {
                         Text(task.status.title)
                             .font(.system(.largeTitle, design: .rounded, weight: .bold))
                             .accessibilityIdentifier("task-status")
-                        Text(task.instruction).foregroundStyle(.secondary)
+                        Text(task.instruction).foregroundStyle(Color("SecondaryText"))
                     }
                     .padding(.top, 20)
                     VStack(alignment: .leading, spacing: 24) {
                         Label {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Pick up").font(.caption).foregroundStyle(.secondary)
+                                Text("Pick up").font(.caption).foregroundStyle(Color("SecondaryText"))
                                 Text(task.pickup).font(.headline)
                             }
                         } icon: { Image(systemName: "cup.and.saucer.fill").frame(width: 32) }
                         Divider()
                         Label {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Meet me").font(.caption).foregroundStyle(.secondary)
+                                Text("Meet me").font(.caption).foregroundStyle(Color("SecondaryText"))
                                 Text(task.destination).font(.headline)
                             }
                         } icon: { Image(systemName: "mappin.and.ellipse").frame(width: 32) }
@@ -45,9 +45,9 @@ struct TaskDetailView: View {
                         VStack(alignment: .leading, spacing: 16) {
                             Label("You confirmed", systemImage: "checkmark.circle.fill")
                             Label("Merchant confirmation pending", systemImage: "clock")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color("SecondaryText"))
                             Label("Robot feedback pending", systemImage: "antenna.radiowaves.left.and.right")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color("SecondaryText"))
                         }
                         .font(.callout)
                     }

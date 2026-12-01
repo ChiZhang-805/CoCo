@@ -16,7 +16,7 @@ struct OrderReviewView: View {
                         .accessibilityHidden(true)
                     Text("Boba milk tea")
                         .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    Text("1 drink · Regular").foregroundStyle(.secondary)
+                    Text("1 drink · Regular").foregroundStyle(Color("SecondaryText"))
                     Divider()
                     LabeledContent("Pick up", value: task.pickup)
                     LabeledContent("Meet me", value: task.destination)
@@ -27,7 +27,7 @@ struct OrderReviewView: View {
                     }
                     Text("Simulated order. Payment takes place in the merchant’s app.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color("SecondaryText"))
                     Button("Confirm demo order", action: confirm)
                         .font(.headline)
                         .buttonStyle(.glassProminent)

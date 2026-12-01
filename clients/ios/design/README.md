@@ -32,7 +32,7 @@ Tasks 显示持久化历史；CoCo 显示未连接设备的真实状态。Review
 | 图像 | 功能图标为 SF Symbols；插画复用项目原创 `clients/assets/robot.png`，图标复用 `icon.png`，不引入电影素材。[SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols) |
 | 动效 | 系统按钮按压/导航/Sheet，录音符号变换，处理状态脉冲，状态变化 220ms 过渡与系统触感；减少动态效果时停用附加动画。[Motion](https://developer.apple.com/design/human-interface-guidelines/motion) |
 
-色值集中在 Asset Catalog：浅色 Background `#FFF9F3`、Surface `#F0E9E3`；深色沿用 README `#171225`、`#241B3B`；主按钮 `#FF9E24` 配 `#171225`。强调文字随外观切换为深橙/暖橙。正文和辅助文字使用系统语义色。字体是根 README 明确的 iOS 平台适配。
+色值集中在 Asset Catalog：浅色 Background `#FFF9F3`、Surface `#F0E9E3`；深色沿用 README `#171225`、`#241B3B`；主按钮 `#FF9E24` 配 `#171225`。强调文字随外观切换为深橙/暖橙。正文使用系统主文字色；辅助文字为动态颜色 `#6E6573` / `#B9ABCC`，避免系统 secondary 在暖白底上偏淡。字体是根 README 明确的 iOS 平台适配。
 
 技能使用已安装的 `ui-ux-pro-max`、`apple-design` 和 `swiftui-pro`。2026-11-19 GitHub 查询的相关候选中，[UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) 为 151,845 星，`wshobson/agents` 为 42,713 星，`twostraws/SwiftUI-Agent-Skill` 为 6,592 星；前者已装配并补齐 MIT 许可。星数属于整个仓库，这是当日候选比较，不是全 GitHub 排名保证。
 
@@ -42,7 +42,7 @@ Tasks 显示持久化历史；CoCo 显示未连接设备的真实状态。Review
 
 GitHub Actions `.github/workflows/ios-native.yml` 创建 iPhone 15 Plus 模拟器，编译 App、运行 XCUITest，导出原生截图、交互视频、xcresult 与构建日志。产物名为 `coco-native-iphone-15-plus`。本地下载到忽略的 `clients/ios/Build/`；日志和截图是实测产物，不预先生成替代图片。实际通过/失败状态见根 CHANGELOG 和对应 Actions 运行。
 
-XCUITest 检查提交后前后台恢复 UUID 相同、显式确认、进程重启保留任务，以及真实权限拒绝后草稿仍在。真实麦克风识别、VoiceOver 朗读、触感与 TestFlight 视觉对照仍需真机检查。
+XCUITest 检查提交后前后台恢复 UUID 相同、显式确认、进程重启保留任务，以及系统麦克风权限拒绝后草稿仍在。CI 使用 simctl 设置模拟器的真实系统拒绝权限；首次权限弹窗的人工操作、真实麦克风识别、VoiceOver 朗读、触感与 TestFlight 视觉对照仍需真机检查。轻量截图产物为 `coco-native-screenshots`，完整日志、视频及 xcresult 在另一产物中。
 
 ## 交给集成负责人
 
