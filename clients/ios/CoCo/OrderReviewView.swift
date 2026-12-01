@@ -15,31 +15,34 @@ struct OrderReviewView: View {
                         .foregroundStyle(Color("AccentColor"))
                         .accessibilityHidden(true)
                     Text("Boba milk tea")
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .font(.system(.title2, design: .rounded, weight: .bold))
                     Text("1 drink · Regular").foregroundStyle(Color("SecondaryText"))
                     Divider()
-                    LabeledContent("Pick up", value: task.pickup)
-                    LabeledContent("Meet me", value: task.destination)
+                    LabeledContent("Pick up") { Text(task.pickup).foregroundStyle(Color("SecondaryText")) }
+                    LabeledContent("Meet me") { Text(task.destination).foregroundStyle(Color("SecondaryText")) }
                     Divider()
                     LabeledContent("Demo total") {
                         Text(task.amount, format: .currency(code: "CNY"))
                             .font(.title2.bold())
+                            .foregroundStyle(.primary)
                     }
                     Text("Simulated order. Payment takes place in the merchant’s app.")
                         .font(.footnote)
                         .foregroundStyle(Color("SecondaryText"))
-                    Button("Confirm demo order", action: confirm)
-                        .font(.headline)
-                        .buttonStyle(.glassProminent)
-                        .tint(Color("PrimaryFill"))
-                        .foregroundStyle(Color("PrimaryText"))
-                        .controlSize(.extraLarge)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("confirm-order")
                 }
                 .padding(24)
             }
             .background(Color("Background"))
+            .safeAreaInset(edge: .bottom) {
+                Button("Confirm demo order", action: confirm)
+                    .font(.headline)
+                    .buttonStyle(.glassProminent)
+                    .tint(Color("PrimaryFill"))
+                    .foregroundStyle(Color("PrimaryText"))
+                    .controlSize(.extraLarge)
+                    .accessibilityIdentifier("confirm-order")
+                    .padding(24)
+            }
             .navigationTitle("Review order")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -47,7 +50,7 @@ struct OrderReviewView: View {
                 ToolbarItem(placement: .topBarTrailing) { DemoLabel() }
             }
         }
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
 

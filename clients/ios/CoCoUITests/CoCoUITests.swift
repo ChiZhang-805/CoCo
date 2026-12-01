@@ -32,6 +32,8 @@ final class CoCoUITests: XCTestCase {
         let field = app.textFields["request-field"].exists ? app.textFields["request-field"] : app.textViews["request-field"]
         XCTAssertTrue(field.exists)
         field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        field.typeText(" ")
         capture("keyboard")
         app.buttons["submit-task"].tap()
         XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))

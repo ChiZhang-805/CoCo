@@ -34,6 +34,7 @@ jobs:
       - name: Create iPhone 15 Plus simulator
         id: simulator
         run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           RUNTIME=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-26-5")]; print(sorted(r,key=lambda x:tuple(map(int,x["version"].split("."))))[-1]["identifier"])')
           echo "Native preview runtime: $RUNTIME. User device: iPhone 15 Plus, iOS 26.5.2."
           DEVICE=$(xcrun simctl create "CoCo iPhone 15 Plus" com.apple.CoreSimulator.SimDeviceType.iPhone-15-Plus "$RUNTIME")
