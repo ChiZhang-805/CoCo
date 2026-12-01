@@ -10,12 +10,14 @@ struct AskView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
-                RobotArtwork(listening: speech.isRecording)
-                    .frame(maxHeight: typeSize.isAccessibilitySize ? 130 : 245)
-                    .padding(.top, 24)
-                Text(speech.isRecording ? "I’m listening" : "What’s next?")
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    .contentTransition(.opacity)
+                if !typeSize.isAccessibilitySize {
+                    RobotArtwork(listening: speech.isRecording)
+                        .frame(maxHeight: 245)
+                        .padding(.top, 24)
+                    Text(speech.isRecording ? "I’m listening" : "What’s next?")
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .contentTransition(.opacity)
+                }
                 if let task = store.activeTask {
                     Button { selectedTask = task.id } label: {
                         TaskRow(task: task)

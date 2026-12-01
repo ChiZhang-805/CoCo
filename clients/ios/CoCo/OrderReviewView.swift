@@ -18,13 +18,16 @@ struct OrderReviewView: View {
                         .font(.system(.title2, design: .rounded, weight: .bold))
                     Text("1 drink · Regular").foregroundStyle(Color("SecondaryText"))
                     Divider()
-                    LabeledContent("Pick up") { Text(task.pickup).foregroundStyle(Color("SecondaryText")) }
-                    LabeledContent("Meet me") { Text(task.destination).foregroundStyle(Color("SecondaryText")) }
+                    detail("Pick up", value: task.pickup)
+                    detail("Meet me", value: task.destination)
                     Divider()
-                    LabeledContent("Demo total") {
-                        Text(task.amount, format: .currency(code: "CNY"))
-                            .font(.title2.bold())
-                            .foregroundStyle(.primary)
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Demo total").font(.caption).foregroundStyle(Color("SecondaryText"))
+                            total
+                        }
+                    } else {
+                        LabeledContent("Demo total") { total }
                     }
                     Text("Simulated order. Payment takes place in the merchant’s app.")
                         .font(.footnote)
@@ -34,14 +37,18 @@ struct OrderReviewView: View {
             }
             .background(Color("Background"))
             .safeAreaInset(edge: .bottom) {
-                Button("Confirm demo order", action: confirm)
-                    .font(.headline)
-                    .buttonStyle(.glassProminent)
-                    .tint(Color("PrimaryFill"))
-                    .foregroundStyle(Color("PrimaryText"))
-                    .controlSize(.extraLarge)
-                    .accessibilityIdentifier("confirm-order")
-                    .padding(24)
+                VStack {
+                    Button("Confirm demo order", action: confirm)
+                        .font(.headline)
+                        .buttonStyle(.glassProminent)
+                        .tint(Color("PrimaryFill"))
+                        .foregroundStyle(Color("PrimaryText"))
+                        .controlSize(.extraLarge)
+                        .accessibilityIdentifier("confirm-order")
+                }
+                .frame(maxWidth: .infinity)
+                .padding(24)
+                .background(Color("Background"))
             }
             .navigationTitle("Review order")
             .navigationBarTitleDisplayMode(.inline)
@@ -52,6 +59,26 @@ struct OrderReviewView: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+
+    private var total: some View {
+        Text(task.amount, format: .currency(code: "CNY"))
+            .font(.title2.bold())
+            .foregroundStyle(.primary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("demo-total")
+    }
+
+    @ViewBuilder
+    private func detail(_ title: String, value: String) -> some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.caption).foregroundStyle(Color("SecondaryText"))
+                Text(value)
+            }
+        } else {
+            LabeledContent(title) { Text(value).foregroundStyle(Color("SecondaryText")) }
+        }
     }
 
     private func confirm() {

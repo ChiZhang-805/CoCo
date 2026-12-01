@@ -13,6 +13,8 @@ final class CoCoUITests: XCTestCase {
     }
 
     private func capture(_ name: String) {
+        // Let native keyboard, tab bar and sheet compositing settle before capture.
+        Thread.sleep(forTimeInterval: 1)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -84,8 +86,10 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
         capture("large-text-task")
         app.buttons["review-order"].tap()
+        let total = app.staticTexts["demo-total"]
+        for _ in 0..<6 where !total.isHittable { app.swipeUp() }
+        XCTAssertTrue(total.isHittable)
         let confirm = app.buttons["confirm-order"]
-        for _ in 0..<6 where !confirm.isHittable { app.swipeUp() }
         XCTAssertTrue(confirm.isHittable)
         capture("large-text-review")
         confirm.tap()

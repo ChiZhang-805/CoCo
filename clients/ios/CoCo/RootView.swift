@@ -16,7 +16,6 @@ struct RootView: View {
                     AskView()
                         .navigationTitle("CoCo")
                         .toolbar {
-                            ToolbarItem(placement: .topBarLeading) { DemoLabel() }
                             ToolbarItem(placement: .topBarTrailing) {
                                 Button("Settings", systemImage: "slider.horizontal.3") { settingsPresented = true }
                             }
