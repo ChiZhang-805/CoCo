@@ -56,7 +56,22 @@ jobs:
             -derivedDataPath clients/ios/Build/DerivedData \
             -resultBundlePath clients/ios/Build/Interaction.xcresult \
             -skip-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable \
+            -skip-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
             CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/interaction.log
+      - name: Check denied system microphone permission
+        if: success()
+        env:
+          DEVICE: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcrun simctl privacy "$DEVICE" revoke microphone org.coco.ios
+          xcodebuild -project clients/ios/CoCo.xcodeproj -scheme CoCo \
+            -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" \
+            -parallel-testing-enabled NO \
+            -derivedDataPath clients/ios/Build/DerivedData \
+            -resultBundlePath clients/ios/Build/Permission.xcresult \
+            -only-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
+            CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/permission.log
       - name: Check largest Dynamic Type
         if: success()
         env:
@@ -101,6 +116,19 @@ jobs:
           if [ -d clients/ios/Build/Accessibility.xcresult ]; then
             xcrun xcresulttool export attachments --path clients/ios/Build/Accessibility.xcresult --output-path clients/ios/Build/AccessibilityAttachments
           fi
+          if [ -d clients/ios/Build/Permission.xcresult ]; then
+            xcrun xcresulttool export attachments --path clients/ios/Build/Permission.xcresult --output-path clients/ios/Build/PermissionAttachments
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coco-native-screenshots
+          path: |
+            clients/ios/Build/Screenshots/
+            clients/ios/Build/Attachments/
+            clients/ios/Build/AccessibilityAttachments/
+            clients/ios/Build/PermissionAttachments/
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -109,10 +137,13 @@ jobs:
             clients/ios/Build/Screenshots/
             clients/ios/Build/Attachments/
             clients/ios/Build/AccessibilityAttachments/
+            clients/ios/Build/PermissionAttachments/
             clients/ios/Build/Interaction.xcresult/
             clients/ios/Build/Accessibility.xcresult/
+            clients/ios/Build/Permission.xcresult/
             clients/ios/Build/xcodebuild.log
             clients/ios/Build/interaction.log
             clients/ios/Build/accessibility.log
+            clients/ios/Build/permission.log
             clients/ios/Build/native-interaction.mov
           retention-days: 14

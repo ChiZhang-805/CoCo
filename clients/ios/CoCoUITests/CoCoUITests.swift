@@ -3,6 +3,7 @@ import XCTest
 @MainActor
 final class CoCoUITests: XCTestCase {
     private func launch(reset: Bool = true) -> XCUIApplication {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"] + (reset ? ["--reset"] : [])
         app.launch()
@@ -61,16 +62,10 @@ final class CoCoUITests: XCTestCase {
     func testPermissionDenialKeepsDraft() throws {
         let app = launch()
         app.buttons["sample-task"].tap()
-        let denial = addUIInterruptionMonitor(withDescription: "Microphone permission") { alert in
-            let refuse = alert.buttons["Don’t Allow"].exists ? alert.buttons["Don’t Allow"] : alert.buttons["Don't Allow"]
-            if refuse.exists { refuse.tap(); return true }
-            return false
-        }
+        // CI sets the simulator's real microphone permission to denied using simctl.
         app.buttons["microphone"].tap()
-        app.tap()
-        XCTAssertTrue(app.otherElements["microphone-error"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Keep typing"].waitForExistence(timeout: 10))
         capture("permission-denied")
-        removeUIInterruptionMonitor(denial)
         app.buttons["Keep typing"].tap()
         let field = app.textFields["request-field"].exists ? app.textFields["request-field"] : app.textViews["request-field"]
         XCTAssertTrue((field.value as? String ?? "").contains("Student Center"))
