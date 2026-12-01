@@ -2,7 +2,7 @@
 
 当前交付以 `../CoCo.xcodeproj` 的原生 SwiftUI App 为准。旧 HTML、CSS 和 PNG 是 2026-11-19 的历史设计材料，不再作为预览或验收依据。不要用网页仿制图判断 TestFlight 效果。
 
-目标设备为 iPhone 15 Plus。工程最低 iOS 26，使用 Xcode 26.3、Swift 6；用户手机的具体 iOS 版本、外观和显示缩放仍待核对。SwiftUI 导航、键盘、权限提示、弹层和玻璃由 iOS 实际绘制。模拟器与 TestFlight 使用同一工程；最终一致性须在相同系统版本、字号、外观与辅助功能设置下由真机复核，尤其是玻璃合成、动画和触感。
+目标设备已确认为 **iPhone 15 Plus / iOS 26.5.2**。工程最低 iOS 26，云端使用 Xcode 26.6、Swift 6 与 iOS 26.5 模拟器；外观和显示缩放仍待真机核对。该模拟器与手机存在补丁版本差异，不能声称逐像素相同。[GitHub 官方运行器清单](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md)列出 iOS 26.5 运行时。SwiftUI 导航、键盘、权限提示、弹层和玻璃由 iOS 实际绘制。模拟器与 TestFlight 使用同一工程；最终一致性以用户 26.5.2 真机为准，尤其是玻璃合成、动画和触感。
 
 ## 页面与四个验收画框
 
