@@ -26,7 +26,7 @@ struct AskView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("current-task")
-                } else {
+                } else if !typeSize.isAccessibilitySize || store.draft.isEmpty {
                     Button("Milk tea pickup", systemImage: "cup.and.saucer.fill", action: store.useSample)
                         .buttonStyle(.glass)
                         .controlSize(.large)

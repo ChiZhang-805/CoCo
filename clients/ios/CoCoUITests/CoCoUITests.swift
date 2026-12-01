@@ -87,9 +87,19 @@ final class CoCoUITests: XCTestCase {
         capture("large-text-task")
         app.buttons["review-order"].tap()
         let total = app.staticTexts["demo-total"]
-        for _ in 0..<6 where !total.isHittable { app.swipeUp() }
-        XCTAssertTrue(total.isHittable)
         let confirm = app.buttons["confirm-order"]
+        let scroll = app.scrollViews["order-scroll"]
+        XCTAssertTrue(scroll.exists)
+        // SwiftUI may report offscreen text as hittable; require the full amount
+        // to be inside the viewport and above the fixed confirmation button.
+        for _ in 0..<6 {
+            if total.exists && total.frame.minY >= scroll.frame.minY
+                && total.frame.maxY < confirm.frame.minY { break }
+            scroll.swipeUp()
+        }
+        XCTAssertTrue(total.exists)
+        XCTAssertGreaterThanOrEqual(total.frame.minY, scroll.frame.minY)
+        XCTAssertLessThan(total.frame.maxY, confirm.frame.minY)
         XCTAssertTrue(confirm.isHittable)
         capture("large-text-review")
         confirm.tap()

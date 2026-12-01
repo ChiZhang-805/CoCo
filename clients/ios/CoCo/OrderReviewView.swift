@@ -35,6 +35,7 @@ struct OrderReviewView: View {
                 }
                 .padding(24)
             }
+            .accessibilityIdentifier("order-scroll")
             .background(Color("Background"))
             .safeAreaInset(edge: .bottom) {
                 VStack {
