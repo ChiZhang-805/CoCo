@@ -15,7 +15,7 @@ struct TaskDetailView: View {
                         Image(systemName: task.status.symbol)
                             .font(.system(.largeTitle, weight: .medium))
                             .foregroundStyle(Color("AccentColor"))
-                            .contentTransition(.symbolEffect(.replace))
+                            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                             .symbolEffect(.pulse, isActive: task.status == .processing && !reduceMotion)
                             .accessibilityHidden(true)
                         Text(task.status.title)

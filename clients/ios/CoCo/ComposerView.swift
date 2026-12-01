@@ -44,7 +44,7 @@ struct ComposerView: View {
                             .labelStyle(.iconOnly)
                             .frame(width: 44, height: 44)
                             .symbolEffect(.variableColor, isActive: speech.isRecording && !reduceMotion)
-                            .contentTransition(.symbolEffect(.replace))
+                            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)

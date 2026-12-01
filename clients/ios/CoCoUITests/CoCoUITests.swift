@@ -73,4 +73,23 @@ final class CoCoUITests: XCTestCase {
         let field = app.textFields["request-field"].exists ? app.textFields["request-field"] : app.textViews["request-field"]
         XCTAssertTrue((field.value as? String ?? "").contains("Student Center"))
     }
+
+    // Run separately after simctl sets the actual system content-size category.
+    func testLargeTextKeepsPrimaryActionReachable() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["sample-task"].waitForExistence(timeout: 10))
+        app.buttons["sample-task"].tap()
+        capture("large-text-draft")
+        XCTAssertTrue(app.buttons["submit-task"].isHittable)
+        app.buttons["submit-task"].tap()
+        XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
+        capture("large-text-task")
+        app.buttons["review-order"].tap()
+        let confirm = app.buttons["confirm-order"]
+        for _ in 0..<6 where !confirm.isHittable { app.swipeUp() }
+        XCTAssertTrue(confirm.isHittable)
+        capture("large-text-review")
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["Awaiting merchant"].waitForExistence(timeout: 5))
+    }
 }

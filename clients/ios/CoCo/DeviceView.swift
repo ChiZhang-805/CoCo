@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct DeviceView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var detailsPresented = false
 
     var body: some View {
@@ -33,7 +34,7 @@ struct DeviceView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { detailsPresented = false } } }
             }
-            .presentationDetents([.medium])
+            .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         }
     }
 }

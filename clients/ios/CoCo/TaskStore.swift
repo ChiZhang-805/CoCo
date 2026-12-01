@@ -30,6 +30,9 @@ final class TaskStore {
                 draft = saved.draft
                 tasks = saved.tasks
             }
+            if testing && ProcessInfo.processInfo.arguments.contains("--sample") {
+                useSample()
+            }
         } catch {
             storageReadable = false
             errorMessage = "Saved tasks could not be opened. Your saved file has been retained."

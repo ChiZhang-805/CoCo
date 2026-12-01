@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct TaskRow: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
     let task: TaskRecord
 
     var body: some View {
