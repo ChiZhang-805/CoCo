@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +31,7 @@ jobs:
           xcodebuild -version
           uname -m
       - name: Compile app and UI tests
+        timeout-minutes: 12
         run: |
           set -o pipefail
           mkdir -p clients/ios/Build
