@@ -24,7 +24,7 @@ final class TaskStore {
         selectedChatID = initial.id
         let directory = URL.applicationSupportDirectory.appending(path: "CoCo", directoryHint: .isDirectory)
         let testing = ProcessInfo.processInfo.arguments.contains("--ui-testing")
-        preparationInterval = testing && ProcessInfo.processInfo.arguments.contains("--motion-preview") ? 20 : 1
+        preparationInterval = testing && ProcessInfo.processInfo.arguments.contains("--motion-preview") ? 120 : 1
         fileURL = directory.appending(path: testing ? "ui-tests.json" : "tasks.json")
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

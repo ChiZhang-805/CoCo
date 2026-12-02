@@ -23,6 +23,7 @@ struct AskView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 20)
             }
+            .defaultScrollAnchor(store.currentChat.messages.isEmpty ? .top : .bottom, for: .initialOffset)
             .accessibilityIdentifier("chat-scroll")
             .scrollDismissesKeyboard(.interactively)
             .background(Color("Background"))

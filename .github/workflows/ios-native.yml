@@ -5,12 +5,18 @@ on:
     branches: ["ios/native-liquid-glass"]
     paths: ["clients/ios/**", ".github/workflows/ios-native.yml"]
   workflow_dispatch:
+    inputs:
+      validation:
+        description: Validation scope
+        type: choice
+        options: [full, motion]
+        default: full
 
 permissions:
   contents: read
 
 concurrency:
-  group: coco-ios-${{ github.ref }}
+  group: coco-ios-${{ github.ref }}-${{ inputs.validation || 'full' }}
   cancel-in-progress: true
 
 jobs:
@@ -58,7 +64,7 @@ jobs:
           xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-light.png
       - name: Capture native loading motion
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
-        timeout-minutes: 6
+        timeout-minutes: 8
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: bash clients/ios/CaptureMotion.sh "$DEVICE"
@@ -73,17 +79,18 @@ jobs:
         timeout-minutes: 18
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
+          VALIDATION: ${{ inputs.validation || 'full' }}
         run: |
           set -o pipefail
           mkdir -p clients/ios/Build
+          SKIP=(-skip-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable -skip-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft -skip-testing:CoCoUITests/CoCoUITests/testDarkAppearance)
+          if [ "$VALIDATION" = motion ]; then SKIP+=(-skip-testing:CoCoUITests/CoCoUITests/testChatHistoryAndAttachments); fi
           xcodebuild -project clients/ios/CoCo.xcodeproj -scheme CoCo \
             -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" \
             -parallel-testing-enabled NO \
             -derivedDataPath clients/ios/Build/DerivedData \
             -resultBundlePath clients/ios/Build/Interaction.xcresult \
-            -skip-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable \
-            -skip-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
-            -skip-testing:CoCoUITests/CoCoUITests/testDarkAppearance \
+            "${SKIP[@]}" \
             CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/interaction.log
       - name: Preserve native test logs
         uses: actions/upload-artifact@v4
@@ -93,7 +100,7 @@ jobs:
           path: clients/ios/Build/*.log
           retention-days: 14
       - name: Check denied system microphone permission
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'motion' }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |

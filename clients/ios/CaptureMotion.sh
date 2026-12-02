@@ -20,7 +20,7 @@ for mode in light dark sidebar reduced large; do
   if [ "$mode" = large ]; then xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large; fi
   xcrun simctl terminate "$DEVICE" org.coco.ios || true
   xcrun simctl launch "$DEVICE" org.coco.ios "${ARGS[@]}"
-  sleep 2
+  sleep 20
   if [ "$mode" != large ]; then
     xcrun simctl io "$DEVICE" recordVideo --codec=h264 "$OUTPUT/motion-$mode.mp4" > "$OUTPUT/record-$mode.log" 2>&1 &
     RECORDER=$!
@@ -29,8 +29,7 @@ for mode in light dark sidebar reduced large; do
   xcrun simctl io "$DEVICE" screenshot "$OUTPUT/motion-$mode-a.png"
   sleep 0.7
   xcrun simctl io "$DEVICE" screenshot "$OUTPUT/motion-$mode-b.png"
-  sleep 17
-  xcrun simctl io "$DEVICE" screenshot "$OUTPUT/motion-$mode-ready.png"
+  sleep 6
   if [ -n "$RECORDER" ]; then
     kill -INT "$RECORDER"
     wait "$RECORDER"

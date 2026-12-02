@@ -5,7 +5,6 @@ import SwiftUI
 struct ActivityText: View {
     @Environment(\.cocoReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
-    @State private var startedAt = Date.now
     let title: String
 
     var body: some View {
@@ -15,14 +14,12 @@ struct ActivityText: View {
             .overlay {
                 if !reduceMotion && phase == .active {
                     GeometryReader { geometry in
-                        TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
-                            let elapsed = context.date.timeIntervalSince(startedAt)
-                            let cycle = max(0, elapsed - 0.6).truncatingRemainder(dividingBy: 3)
-                            let progress = min(cycle / 2.1, 1)
+                        PhaseAnimator([false, true]) { atEnd in
                             LinearGradient(colors: [.clear, .primary, .clear], startPoint: .leading, endPoint: .trailing)
                                 .frame(width: geometry.size.width * 0.5)
-                                .offset(x: geometry.size.width * (-0.5 + progress * 1.5))
-                                .opacity(elapsed < 0.6 ? 0 : 1)
+                                .offset(x: geometry.size.width * (atEnd ? 1 : -0.5))
+                        } animation: { atEnd in
+                            atEnd ? .linear(duration: 2.1).delay(0.9) : .linear(duration: 0)
                         }
                     }
                     .mask(alignment: .leading) {
