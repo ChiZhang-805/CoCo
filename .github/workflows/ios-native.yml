@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +23,7 @@ jobs:
         run: |
           sudo xcode-select --switch /Applications/Xcode_26.6.app/Contents/Developer
           xcodebuild -version
+          uname -m
       - name: Compile app and UI tests
         run: |
           set -o pipefail
@@ -71,6 +72,13 @@ jobs:
             -skip-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
             -skip-testing:CoCoUITests/CoCoUITests/testDarkAppearance \
             CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/interaction.log
+      - name: Preserve native test logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coco-native-logs
+          path: clients/ios/Build/*.log
+          retention-days: 14
       - name: Check denied system microphone permission
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         env:
@@ -115,13 +123,6 @@ jobs:
             -resultBundlePath clients/ios/Build/Dark.xcresult \
             -only-testing:CoCoUITests/CoCoUITests/testDarkAppearance \
             CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/dark.log
-      - name: Preserve native test logs
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: coco-native-logs
-          path: clients/ios/Build/*.log
-          retention-days: 14
       - name: Export XCTest screenshots
         timeout-minutes: 3
         if: always()
