@@ -2,7 +2,7 @@
 
 目标：NAVA 的现有内部测试人员继续只测试 NAVA；CoCo 首批只分发给项目所有者本人。先检查 App 访问权限与全部 TestFlight 入口，再上传 CoCo；构建处理完成后再次核对接收范围，最后由本人安装。
 
-本文供本人或受委托员工逐步执行。App 已由本人创建；本人已确认其他成员只访问 NAVA。CoCo 的 7 项云端签名 Secrets 已齐备，分发描述文件与 Team、Bundle ID、证书完全匹配；未签名设备 Release 检查已通过。已创建内部组 `CoCo - Personal` 并关闭自动分发，目前仍为零测试人员：Apple API 加入本人现有测试身份时返回 `409 STATE_ERROR: Tester(s) cannot be assigned`，需要本人按第 5 节在后台加入自己的账号。确认组内仅本人后才触发首次签名上传。下文“本人”专指 CoCo 所有者，不是代操作员工。
+本文供本人或受委托员工逐步执行。App 已由本人创建；本人已确认其他成员只访问 NAVA。CoCo 的 7 项云端签名 Secrets 已齐备，分发描述文件与 Team、Bundle ID、证书完全匹配；未签名设备 Release 检查已通过。已创建内部组 `CoCo - Personal` 并关闭自动分发，本人已在后台加入自己的账号；Apple API 重新核实全部 CoCo 测试人员恰好为本人一人，自动分发关闭。已开始首次签名上传；工作流只显式声明和传递本节列出的 7 项 Secrets，子工作流仍绑定本仓库 testflight 环境。下文“本人”专指 CoCo 所有者，不是代操作员工。
 
 ## 1 开始前准备
 

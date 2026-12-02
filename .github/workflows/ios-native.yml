@@ -27,6 +27,14 @@ jobs:
   testflight:
     if: github.event_name == 'workflow_dispatch' && (inputs.validation == 'release' || inputs.validation == 'upload')
     uses: ./.github/workflows/ios-testflight.yml
+    secrets:
+      APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
+      APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+      APPLE_PROVISIONING_PROFILE_APP_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_APP_BASE64 }}
+      APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      COCO_TESTER_EMAIL: ${{ secrets.COCO_TESTER_EMAIL }}
     with:
       mode: ${{ inputs.validation == 'upload' && 'upload' || 'validate' }}
       build_number: ${{ inputs.build_number }}
