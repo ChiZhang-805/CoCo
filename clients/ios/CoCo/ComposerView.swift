@@ -6,7 +6,7 @@ import UIKit
 struct ComposerView: View {
     @Environment(TaskStore.self) private var store
     @Environment(SpeechInput.self) private var speech
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cocoReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
     @ScaledMetric(relativeTo: .body) private var inputSize = 16.0

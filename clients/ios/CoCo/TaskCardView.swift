@@ -2,7 +2,7 @@ import SwiftUI
 
 struct TaskCardView: View {
     @Environment(TaskStore.self) private var store
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cocoReduceMotion) private var reduceMotion
     @State private var reviewing = false
     @State private var cancelling = false
     let task: TaskRecord

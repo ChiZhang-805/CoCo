@@ -3,7 +3,7 @@
 import SwiftUI
 
 struct ActivityText: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cocoReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @State private var startedAt = Date.now
     let title: String

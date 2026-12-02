@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct RobotArtwork: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cocoReduceMotion) private var reduceMotion
     var listening = false
 
     var body: some View {

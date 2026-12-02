@@ -4,7 +4,7 @@ struct RootView: View {
     @Environment(TaskStore.self) private var store
     @Environment(SpeechInput.self) private var speech
     @Environment(\.scenePhase) private var phase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cocoReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sidebarShown = ProcessInfo.processInfo.arguments.contains("--ui-testing") && ProcessInfo.processInfo.arguments.contains("--preview-sidebar")
     @State private var settingsPresented = false

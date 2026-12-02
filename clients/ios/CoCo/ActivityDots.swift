@@ -3,7 +3,7 @@
 import SwiftUI
 
 struct ActivityDots: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cocoReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @ScaledMetric(relativeTo: .caption) private var diameter = 4.0
     @State private var startedAt = Date.now

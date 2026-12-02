@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ChatMessageView: View {
     @Environment(TaskStore.self) private var store
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cocoReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var textSize = 16.0
     let message: ChatMessage
 
