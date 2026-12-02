@@ -100,7 +100,7 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 ### 6.1 Windows 操作、GitHub 云端 Mac 构建
 
-入口为现有 [CoCo native iOS 工作流](https://github.com/ChiZhang-805/CoCo/actions/workflows/ios-native.yml)，它调用 TestFlight 子工作流；代码在 `.github/workflows/ios-testflight.yml`、`clients/ios/Archive.sh` 和 `clients/ios/TestFlight.mjs`。使用 Xcode 26.6 / macos-26。主入口 `validation=release`（子工作流 `mode=validate`）编译真正的 arm64 设备 Release Archive；`validation=upload` 才会读取签名材料并上传 Internal Only 构建。未签名检查通过不等于签名或 Apple 接收通过。 已完成的设备 Release 检查：[Actions 46948905419，第二次运行](https://github.com/ChiZhang-805/CoCo/actions/runs/46948905419)，提交 `6d09620`；设备归档、Bundle ID、图标、arm64 架构及 8 项分发边界测试均通过。
+入口为现有 [CoCo native iOS 工作流](https://github.com/ChiZhang-805/CoCo/actions/workflows/ios-native.yml)，它调用 TestFlight 子工作流；代码在 `.github/workflows/ios-testflight.yml`、`clients/ios/Archive.sh` 和 `clients/ios/TestFlight.mjs`。使用 Xcode 26.6；未签名检查为 macos-26，签名上传使用标准 macos-26-intel runner，均生成 arm64 iPhone 设备包。主入口 `validation=release`（子工作流 `mode=validate`）编译真正的 arm64 设备 Release Archive；`validation=upload` 才会读取签名材料并上传 Internal Only 构建。未签名检查通过不等于签名或 Apple 接收通过。 已完成的设备 Release 检查：[Actions 46948905419，第二次运行](https://github.com/ChiZhang-805/CoCo/actions/runs/46948905419)，提交 `6d09620`；设备归档、Bundle ID、图标、arm64 架构及 8 项分发边界测试均通过。
 
 先在 **CoCo 仓库 → Settings → Environments → testflight** 配置下列 Secrets（不是 NAVA 仓库，也不是公开文件）：
 
