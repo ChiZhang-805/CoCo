@@ -18,6 +18,7 @@ struct SettingsView: View {
                 Section("About") {
                     LabeledContent("Mode", value: "Local demo")
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+                    NavigationLink("Open-source licenses") { LicensesView() }
                     Link("Source & license", destination: URL(string: "https://github.com/ChiZhang-805/CoCo")!)
                 }
             }

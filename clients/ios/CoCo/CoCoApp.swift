@@ -11,6 +11,11 @@ struct CoCoApp: App {
                 .environment(store)
                 .environment(speech)
                 .tint(Color("AccentColor"))
+                .transformEnvironment(\.accessibilityReduceMotion) { value in
+                    if ProcessInfo.processInfo.arguments.contains("--ui-testing") && ProcessInfo.processInfo.arguments.contains("--reduce-motion") {
+                        value = true
+                    }
+                }
         }
     }
 }

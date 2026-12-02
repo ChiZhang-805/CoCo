@@ -6,7 +6,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var sidebarShown = false
+    @State private var sidebarShown = ProcessInfo.processInfo.arguments.contains("--ui-testing") && ProcessInfo.processInfo.arguments.contains("--preview-sidebar")
     @State private var settingsPresented = false
     @State private var devicePresented = false
     @State private var renaming = false
@@ -95,6 +95,9 @@ struct RootView: View {
         .alert("Couldn’t complete the change", isPresented: Binding(
             get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } }
         )) { Button("OK") { store.errorMessage = nil } } message: { Text(store.errorMessage ?? "") }
+        .task(id: store.activeTask?.id) {
+            if let id = store.activeTask?.id { await store.finishPreparation(id: id) }
+        }
         .task(id: phase) {
             if phase == .active { store.refresh() }
             else if phase == .background { speech.stop(); store.saveDraft() }

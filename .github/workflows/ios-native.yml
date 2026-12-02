@@ -16,7 +16,7 @@ concurrency:
 jobs:
   simulator:
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 26.6
@@ -56,8 +56,21 @@ jobs:
           xcrun simctl launch "$DEVICE" org.coco.ios --ui-testing --reset --sample
           sleep 20
           xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-light.png
+      - name: Capture native loading motion
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        timeout-minutes: 6
+        env:
+          DEVICE: ${{ steps.simulator.outputs.udid }}
+        run: bash clients/ios/CaptureMotion.sh "$DEVICE"
+      - name: Preserve native motion recordings
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coco-native-motion
+          path: clients/ios/Build/Motion/
+          retention-days: 14
       - name: Test native interaction
-        timeout-minutes: 16
+        timeout-minutes: 18
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |

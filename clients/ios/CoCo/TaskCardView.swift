@@ -61,11 +61,6 @@ struct TaskCardView: View {
         .confirmationDialog("Cancel this demo task?", isPresented: $cancelling, titleVisibility: .visible) {
             Button("Cancel demo", role: .destructive) { store.cancel(id: task.id) }
         }
-        .task(id: task.status) {
-            guard task.status == .processing else { return }
-            do { try await Task.sleep(for: .seconds(1)) } catch { return }
-            store.refresh()
-        }
         .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: task.status)
         .sensoryFeedback(.success, trigger: task.status == .awaitingMerchant)
     }

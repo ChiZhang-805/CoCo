@@ -44,6 +44,18 @@ struct ComposerView: View {
                     }
                     .scrollIndicators(.hidden)
                 }
+                if importing {
+                    HStack(spacing: 8) {
+                        if reduceMotion { Image(systemName: "doc").accessibilityHidden(true) }
+                        else { ProgressView().controlSize(.small).accessibilityHidden(true) }
+                        Text("Adding file…").font(.footnote)
+                    }
+                    .foregroundStyle(Color("SecondaryText"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 6)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("importing-attachment")
+                }
                 TextField("Message CoCo", text: $store.draft,
                           prompt: Text("Message CoCo").foregroundStyle(Color("SecondaryText")), axis: .vertical)
                     .font(.system(size: inputSize))
@@ -56,7 +68,6 @@ struct ComposerView: View {
                     .onChange(of: store.draft) { store.saveDraft() }
                 HStack(spacing: 4) {
                     attachmentMenu
-                    if importing { ProgressView().controlSize(.small).accessibilityLabel("Importing attachment") }
                     Spacer(minLength: 4)
                     Button(action: toggleSpeech) {
                         Label(speech.isRecording ? "Stop listening" : "Dictate", systemImage: speech.isRecording ? "stop.fill" : "mic")

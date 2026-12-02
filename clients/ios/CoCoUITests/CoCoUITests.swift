@@ -162,6 +162,26 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(restored.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Preview Demo receipt.txt")).firstMatch.exists)
     }
 
+    func testPreparationCanStop() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--reset", "--motion-preview", "--reduce-motion"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["preparing-demo"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["review-order"].exists)
+        XCTAssertGreaterThanOrEqual(app.buttons["stop-preparing"].frame.height, 44)
+        capture("preparing-reduced-motion")
+        app.buttons["stop-preparing"].tap()
+        XCTAssertTrue(app.staticTexts["Cancelled"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["preparing-demo"].exists)
+        XCTAssertFalse(app.buttons["review-order"].exists)
+        app.terminate()
+        let restored = launch(reset: false)
+        XCTAssertTrue(restored.staticTexts["Cancelled"].waitForExistence(timeout: 10))
+        XCTAssertFalse(restored.staticTexts["preparing-demo"].exists)
+        capture("preparation-stopped")
+    }
+
     func testDarkAppearance() throws {
         let app = launch()
         app.buttons["sample-task"].tap()

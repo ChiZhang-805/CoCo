@@ -157,7 +157,11 @@ struct SidebarView: View {
                             .foregroundStyle(.primary)
                             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         if let task = store.tasks.first(where: { chat.taskIDs.contains($0.id) }) {
-                            Label(task.status.title, systemImage: "checklist")
+                            HStack(spacing: 6) {
+                                if task.status == .processing { ActivityDots() }
+                                else { Image(systemName: "checklist").accessibilityHidden(true) }
+                                Text(task.status.title)
+                            }
                                 .font(.caption)
                                 .foregroundStyle(Color("SecondaryText"))
                         } else if !chat.draft.isEmpty || !chat.attachments.isEmpty {

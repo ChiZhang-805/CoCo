@@ -14,6 +14,7 @@ final class TaskStore {
     private(set) var conversations: [Conversation] = []
     private(set) var selectedChatID: UUID
     var errorMessage: String?
+    private let preparationInterval: TimeInterval
     private let fileURL: URL
     private var storageReadable = true
 
@@ -23,6 +24,7 @@ final class TaskStore {
         selectedChatID = initial.id
         let directory = URL.applicationSupportDirectory.appending(path: "CoCo", directoryHint: .isDirectory)
         let testing = ProcessInfo.processInfo.arguments.contains("--ui-testing")
+        preparationInterval = testing && ProcessInfo.processInfo.arguments.contains("--motion-preview") ? 20 : 1
         fileURL = directory.appending(path: testing ? "ui-tests.json" : "tasks.json")
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -55,6 +57,11 @@ final class TaskStore {
                 }
             }
             if testing && ProcessInfo.processInfo.arguments.contains("--sample") { useSample() }
+            // The native capture fixture extends only the existing local Demo, not normal app latency.
+            if testing && ProcessInfo.processInfo.arguments.contains("--motion-preview") && currentChat.isEmpty {
+                useSample()
+                submit()
+            }
         } catch {
             storageReadable = false
             errorMessage = "Saved chats could not be opened. Your saved file has been retained."
@@ -168,10 +175,17 @@ final class TaskStore {
         _ = commit(chats: updated, tasks: records, selected: selectedChatID)
     }
 
+    func finishPreparation(id: UUID) async {
+        guard let task = tasks.first(where: { $0.id == id }), task.status == .processing else { return }
+        let remaining = max(0, preparationInterval - Date.now.timeIntervalSince(task.createdAt))
+        do { try await Task.sleep(for: .seconds(remaining)) } catch { return }
+        refresh()
+    }
+
     func refresh() {
         var updated = tasks
         for index in updated.indices where updated[index].status == .processing {
-            if Date.now.timeIntervalSince(updated[index].createdAt) >= 1 {
+            if Date.now.timeIntervalSince(updated[index].createdAt) >= preparationInterval {
                 updated[index].status = .awaitingApproval
                 updated[index].revision += 1
             }
