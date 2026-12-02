@@ -9,7 +9,7 @@ on:
       validation:
         description: Native validation or owner-only TestFlight upload
         type: choice
-        options: [full, workspace, motion, release, upload]
+        options: [full, workspace, regression, motion, release, upload]
         default: full
       build_number:
         description: Upload build number; blank uses the workflow run number
@@ -40,7 +40,7 @@ jobs:
       build_number: ${{ inputs.build_number }}
   simulator:
     if: inputs.validation != 'release' && inputs.validation != 'upload'
-    runs-on: ${{ inputs.validation == 'workspace' && 'macos-26' || 'macos-26-intel' }}
+    runs-on: macos-26
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
@@ -113,6 +113,9 @@ jobs:
           mkdir -p clients/ios/Build
           SKIP=(-skip-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable -skip-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft -skip-testing:CoCoUITests/CoCoUITests/testDarkAppearance)
           if [ "$VALIDATION" = motion ]; then SKIP+=(-skip-testing:CoCoUITests/CoCoUITests/testChatHistoryAndAttachments); fi
+          if [ "$VALIDATION" = regression ]; then
+            SKIP+=(-skip-testing:CoCoUITests/CoCoUITests/testWorkspaceToolsAndPersistence -skip-testing:CoCoUITests/CoCoUITests/testLocalAttachmentTextExtraction -skip-testing:CoCoUITests/CoCoUITests/testSavedMessageReopensAtOriginal)
+          fi
           if [ "$VALIDATION" = workspace ]; then
             SKIP=(-only-testing:CoCoUITests/CoCoUITests/testWorkspaceToolsAndPersistence -only-testing:CoCoUITests/CoCoUITests/testLocalAttachmentTextExtraction -only-testing:CoCoUITests/CoCoUITests/testSavedMessageReopensAtOriginal)
           fi
