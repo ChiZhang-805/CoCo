@@ -20,7 +20,7 @@ struct SettingsView: View {
                     LabeledContent("Text size", value: "System")
                 }
                 Section("About") {
-                    LabeledContent("Mode", value: (account.isReady || ai.isReady) ? "Connected AI" : "On this iPhone")
+                    LabeledContent("Mode", value: (ai.configuration.enabled ? ai.isReady : account.isReady) ? "Connected AI" : "On this iPhone")
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
                     NavigationLink("Open-source licenses") { LicensesView() }
                     Link("Source & license", destination: URL(string: "https://github.com/ChiZhang-805/CoCo")!)

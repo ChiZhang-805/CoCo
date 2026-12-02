@@ -157,7 +157,7 @@ final class DroneDreamAccount {
             return tokens.access_token
         }
         renewal = task
-        defer { renewal = nil }
+        defer { if revision == currentRevision { renewal = nil } }
         return try await task.value
     }
 

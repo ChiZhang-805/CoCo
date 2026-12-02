@@ -10,7 +10,7 @@ struct AISettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Enable AI replies", isOn: $configuration.enabled)
+                Toggle("Use personal connection", isOn: $configuration.enabled)
                 Menu("Choose endpoint") {
                     Button("OpenAI") { configuration.endpoint = "https://api.openai.com/v1/chat/completions"; newKey = "" }
                     Button("DeepSeek") { configuration.endpoint = "https://api.deepseek.com/chat/completions"; newKey = "" }
@@ -21,14 +21,16 @@ struct AISettingsView: View {
                     .accessibilityIdentifier("ai-model")
                 SecureField("New API key", text: $newKey).textInputAutocapitalization(.never).autocorrectionDisabled()
             } header: { Text("Personal connection") } footer: {
-                Text("Messages and instructions go directly to the endpoint you choose when you send. Provider API charges apply. Keys stay in this iPhone’s Keychain. Files stay local; only text you insert is sent. No connection test runs on Save.")
+                Text("When enabled, this replaces the DroneDream model connection. Messages and instructions go directly to the endpoint you choose when you send. Provider API charges apply. Keys stay in this iPhone’s Keychain. Files stay local; only text you insert is sent. No connection test runs on Save.")
             }
-            Section("Personal instructions") {
+            Section {
                 TextEditor(text: $configuration.instructions).frame(minHeight: 120).accessibilityLabel("Personal instructions")
                 Picker("Replies", selection: $configuration.responseStyle) {
                     Text("Concise").tag("Concise"); Text("Detailed").tag("Detailed")
                 }
             }
+            header: { Text("Personal instructions") }
+            footer: { Text("These preferences also apply to your DroneDream model replies.") }
             Section {
                 Button("Remove saved keys", role: .destructive) {
                     do { try settings.disconnect(); configuration = settings.configuration; newKey = "" }

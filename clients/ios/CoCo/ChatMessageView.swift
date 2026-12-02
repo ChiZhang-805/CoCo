@@ -37,7 +37,7 @@ struct ChatMessageView: View {
                 if let failure = message.failure { Text(failure).font(.footnote).foregroundStyle(.secondary) }
                 if message.source == "ai", message.generationState != "streaming", store.currentChat.messages.last?.id == message.id {
                     Button("Retry reply", systemImage: "arrow.clockwise") { store.retryReply(message, settings: ai, account: account) }
-                        .disabled((!ai.isReady && !account.isReady) || store.generatingChatID != nil).frame(minHeight: 44).font(.footnote)
+                        .disabled(!(ai.configuration.enabled ? ai.isReady : account.isReady) || store.generatingChatID != nil).frame(minHeight: 44).font(.footnote)
                 }
                 if !message.text.isEmpty && task?.status != .processing {
                     Menu("Message actions", systemImage: "ellipsis") {

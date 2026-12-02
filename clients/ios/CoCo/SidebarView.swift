@@ -226,7 +226,7 @@ struct SidebarView: View {
                 .foregroundStyle(Color("SecondaryText"))
                 .accessibilityIdentifier("sidebar-settings")
             }
-            Text("On this iPhone · Demo")
+            Text("Chats on this iPhone")
                 .font(.caption2)
                 .foregroundStyle(Color("SecondaryText"))
         }

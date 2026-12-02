@@ -50,7 +50,7 @@
 
 **任务闭环。** 选择 Milk tea pickup，将同一条示例指令放入草稿，发送后生成 `processing → awaitingApproval → awaitingMerchant` 的明确模拟任务，或由用户取消。地点 Student Center → Library entrance，金额 CNY 18。用户确认只记录用户确认，商户和机器人仍 pending，不显示完成百分比。任务卡始终关联一个 UUID，前台恢复不会重新提交。
 
-**当前能力。** 自由聊天、项目、收藏、快捷提示词、跟进事项和附件保存在本机。设置中的 DroneDream account 使用既有账号与模型网关；供应商密钥保留在服务端，模型和额度由现有服务管理。个人 AI connection 可选择兼容 Chat Completions 的 HTTPS 接口，密钥存入本机 Keychain。没有登录或有效连接时，只保存本地内容并明确提示，不伪造模型回复。奶茶下单、支付和机器人动作仍为明确标识的 Demo。
+**当前能力。** 自由聊天、项目、收藏、快捷提示词、跟进事项和附件保存在本机。设置中的 DroneDream account 使用既有账号与模型网关；供应商密钥保留在服务端，模型和额度由现有服务管理。个人 AI connection 可选择兼容 Chat Completions 的 HTTPS 接口，密钥存入本机 Keychain；主动开启后替代 DroneDream 通道，失败时不自动切换服务或账户。没有登录或有效连接时，只保存本地内容并明确提示，不伪造模型回复。奶茶下单、支付和机器人动作仍为明确标识的 Demo。
 
 ## 聊天工作区
 
@@ -137,7 +137,7 @@ CoCo 与 DroneDream 为同一套产品；现有 `*_API_KEY_DroneDream` 属于其
 
 在 Mac 打开 `clients/ios/CoCo.xcodeproj`，选择 Scheme `CoCo`、iPhone 15 Plus 后 Run；命令行入口 `bash Build.sh`。不需要 Node、WebView 或第三方 UI 包。
 
-`.github/workflows/ios-native.yml` 编译未签名模拟器 App 并运行 XCUITest。`coco-native-screenshots` 为原生 PNG；`coco-native-iphone-15-plus` 包含 xcresult 和日志。本地下载放在忽略的 `clients/ios/Build/`。上一轮侧栏运行 `46907451536` 的原生编译与五项 XCUITest 全部通过。
+`.github/workflows/ios-native.yml` 编译未签名模拟器 App 并运行 XCUITest。普通 push/full 导出测试截图；需要重新录制动效时手动选择 `validation=motion`，避免每次功能回归重复录制五种未改动的动效场景。`coco-native-screenshots` 为原生 PNG；`coco-native-iphone-15-plus` 包含 xcresult 和日志。本地下载放在忽略的 `clients/ios/Build/`。上一轮侧栏运行 `46907451536` 的原生编译与五项 XCUITest 全部通过。
 
 本轮 `6828ddc` / `46928384258` 编译、录制及四项针对性 XCUITest 全部通过：`testNativePagesAndRecovery`、`testPreparationCanStop`、`testLargeTextKeepsPrimaryActionReachable`、`testDarkAppearance`。新检查确认准备时不提前显示确认按钮、44pt 停止区域、停止后消失、取消状态在进程重启后保留。历史/附件与拒绝麦克风在前一动效提交 `cc2dc537` / `46919015135` 通过，本轮没有重复运行；该较早运行整体失败于停止按钮坐标的浮点误差断言，已修正为 0.01pt 容差并在本轮通过，不将较早运行标为全绿。
 

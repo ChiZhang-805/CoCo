@@ -91,14 +91,14 @@ jobs:
           sleep 20
           xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-light.png
       - name: Capture native loading motion
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation == 'motion' }}
         timeout-minutes: 8
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: bash clients/ios/CaptureMotion.sh "$DEVICE"
       - name: Preserve native motion recordings
         uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && inputs.validation == 'motion' }}
         with:
           name: coco-native-motion
           path: clients/ios/Build/Motion/

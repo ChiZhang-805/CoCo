@@ -173,8 +173,9 @@ final class TaskStore {
 
     func submit(settings: AISettings? = nil, account: DroneDreamAccount? = nil) {
         guard canSend, let index = conversations.firstIndex(where: { $0.id == selectedChatID }) else { return }
-        let connected = account?.isReady == true || settings?.isReady == true
-        let model = account?.isReady == true ? account?.selectedModel?.display_name : settings?.configuration.model
+        let personal = settings?.configuration.enabled == true
+        let connected = personal ? settings?.isReady == true : account?.isReady == true
+        let model = personal ? settings?.configuration.model : account?.selectedModel?.display_name
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         var updated = conversations
         var records = tasks
@@ -384,12 +385,12 @@ final class TaskStore {
     }
 
     func retryReply(_ message: ChatMessage, settings: AISettings, account: DroneDreamAccount) {
-        guard generatingChatID == nil, (settings.isReady || account.isReady), currentChat.messages.last?.id == message.id,
+        guard generatingChatID == nil, (settings.configuration.enabled ? settings.isReady : account.isReady), currentChat.messages.last?.id == message.id,
               message.source == "ai" else { return }
         var updated = conversations
         guard let index = updated.firstIndex(where: { $0.id == selectedChatID }) else { return }
         let reply = ChatMessage(id: UUID(), role: .assistant, text: "", createdAt: .now,
-                                source: "ai", generationState: "streaming", model: account.isReady ? account.selectedModel?.display_name : settings.configuration.model)
+                                source: "ai", generationState: "streaming", model: settings.configuration.enabled ? settings.configuration.model : account.selectedModel?.display_name)
         updated[index].messages.append(reply)
         if commit(chats: updated, tasks: tasks, selected: selectedChatID) { startGeneration(chatID: selectedChatID, messageID: reply.id, settings: settings, account: account) }
     }
@@ -410,7 +411,8 @@ final class TaskStore {
         generation = Task {
             do {
                 let messages = try requestMessages(chatID: chatID, configuration: config)
-                if let account, account.isReady {
+                if !config.enabled {
+                    guard let account, account.isReady else { throw AIError.configuration("Sign in to DroneDream and choose an available model.") }
                     let text = try await account.reply(messages: messages, requestID: messageID)
                     guard generationToken == token else { return }
                     appendReply(text, chatID: chatID, messageID: messageID)
