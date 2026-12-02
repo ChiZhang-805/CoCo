@@ -137,26 +137,8 @@
 
 ## TestFlight 接续
 
-发布目标为 **NAVA 保持现有测试人员，CoCo 仅本人内测**。用户已确认 NAVA 现有人员是 App Store Connect 内部测试用户，因此必须核对 App 访问权限和 TestFlight 分发两层。可以共用现有 Apple Developer Team，但 CoCo 使用独立 App 记录和 Bundle ID。以下是依据 Apple 官方文档确定的配置目标，尚未核对或修改 App Store Connect 实际账号；不能将本节当作已完成上传或已隔离的证明。
+当前准备 CoCo 首次 TestFlight 单人内测：NAVA 原内部测试人员继续只测试 NAVA，CoCo 首批只由本人测试。完整操作入口见 [TestFlight 单人内测操作手册](../TestFlight.md)，按“用户权限 → 独立 App 记录 → 所有测试入口 → 签名上传 → 构建分发 → 手机验收”执行。
 
-| 配置 | NAVA | CoCo |
-| --- | --- | --- |
-| TestFlight 测试人员 | 保留原名单和组 | 仅本人对应账号 |
-| 内部测试组 | 保留现有配置 | 新建 `CoCo — Personal`，仅 1 人 |
-| 外部测试与公开链接 | 保留现有配置 | 不添加外部测试人员，不启用公开链接 |
-| 构建分发 | 保留原流程 | 首次关闭自动分发，核对名单后手动加入本人组 |
-| App 访问权限 | 原测试人员继续具备所需 NAVA 权限 | 对可限制的用户只授予本人所需权限；另查全局角色例外 |
+App 记录仍由用户人工创建。`org.coco.ios` 是待确认的占位 Bundle ID，工程没有 DEVELOPMENT_TEAM，Build.sh / 当前 Actions 仅生成未签名模拟器产物。需要确认最终 Bundle ID、Team、本人账号和 App 记录，再在 Mac/Xcode 生成签名的设备 Release Archive。
 
-Apple 的[内部测试组](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)与[外部邀请](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/)都从具体 App 的 TestFlight 页面配置。NAVA 的外部测试邀请不等于加入 CoCo；不要向 CoCo 导入现有测试名单或发送公开链接。
-
-上传前依次完成：
-
-1. NAVA 现有人员已确认为内部用户：逐一检查 Users and Access → People → Apps，对可限制的测试用户改为仅 NAVA，排除 CoCo，并取消 All Apps；保留其 NAVA 测试组和可用构建。实际名单、角色及权限值仍需在后台核对。
-2. 用户创建 CoCo 独立 App 记录时，在 User Access 选择 Limited Access，仅授予需要的账号。[创建 App](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)支持限制访问；但 Account Holder、Admin、Finance、Access to Reports 等全局权限不受这种限制。[编辑 App 权限](https://developer.apple.com/help/app-store-connect/manage-your-team/edit-access-to-apps/)还说明 Certificates, Identifiers & Profiles 的访问限制例外。遇到已有全局角色，先核对其实际工作职责；不能把创建单人组说成后台权限也已隔离，或擅自撤掉 NAVA 发布负责人权限。
-3. 在 CoCo → TestFlight → Internal Testing 创建 `CoCo — Personal`，关闭 Enable automatic distribution，只加入本人。若存在 `App Store Connect Users` 组，同步核对其成员；Apple 明确该组可自动获得符合条件的构建。[构建分发规则](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-testers-to-builds/)还允许 Individual Testers，必须一起检查，不能只看自建组。
-4. 首批建议通过 Xcode 的 TestFlight Internal Only 上传。该标记禁止该构建用于外部测试或正式发布；将来面向外部需重新上传普通分发构建。它只限制分发类型，不自动排除其他内部测试人员，因此前述权限和组检查仍必需。[Apple 说明](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)
-5. 构建处理完成并完成适用的出口合规信息后，核对 Groups 与 Individual Testers，确认实际可测试人员只有本人，再手动加入个人组。本人在 iPhone 接受邀请、安装；保持 NAVA 原组、邀请和构建不变。普通测试人员的邮箱、Apple 账号和签名私钥不写入公共仓库。
-
-**当前上传条件。** `org.coco.ios` 仍是待确认的占位 Bundle ID，工程未设置 DEVELOPMENT_TEAM，现有 Build.sh / Actions 只生成未签名模拟器产物，不能直接上传 TestFlight。下一步需要核对 CoCo App 记录、最终 Bundle ID、Team 和本人的测试账号，配置对应签名/profile，再用已验收源码生成 iOS 设备 Release Archive。已阅读 NAVA Apple 聊天的工具链经验，未复制其他项目签名私钥或 Key；共用 Team 不代表复制另一 App 的标识和构建。
-
-手机验收记录 iOS 版本、外观、字号、显示缩放和 Reduce Motion，再对照原生截图与操作流程。原生模拟器通过不等于 iOS 26.5.2 真机或 TestFlight 安装已验证。
+当前后台角色、组成员与分发范围未实查，未由本任务签名或上传。手册包含默认组、Individual Testers、全局权限例外及误分发处理；这些项目不能仅凭单人组名称视为已通过。真机验收以实际 iOS 版本、外观、字号、显示缩放与 Reduce Motion 为准。
