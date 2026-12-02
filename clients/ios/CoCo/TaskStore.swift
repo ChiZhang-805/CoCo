@@ -440,7 +440,8 @@ final class TaskStore {
         guard system.count < 12_000 else { throw AIError.tooLong }
         // Retry uses the same user turn; it does not feed the previous failed answer back as context.
         guard let end = chat.messages.lastIndex(where: { $0.role == .user }) else { throw AIError.empty }
-        let eligible = chat.messages[...end].filter { !$0.text.isEmpty && !["failed", "stopped", "streaming"].contains($0.generationState ?? "") }
+        guard !chat.messages[end].text.isEmpty else { throw AIError.configuration("Extract text from the attachment and insert it into your message before asking AI about it.") }
+        let eligible = chat.messages[...end].filter { !$0.text.isEmpty && $0.source != "local" && !["failed", "stopped", "streaming"].contains($0.generationState ?? "") }
         guard (eligible.last?.text.count ?? 0) <= 30_000 else { throw AIError.tooLong }
         var budget = 36_000 - system.count
         guard (eligible.last?.text.count ?? 0) <= budget else { throw AIError.tooLong }

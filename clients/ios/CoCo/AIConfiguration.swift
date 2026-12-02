@@ -35,7 +35,7 @@ final class AISettings {
         service = testing ? "com.chizhang.cocobot.ai-test" : "com.chizhang.cocobot.ai"
         if testing && ProcessInfo.processInfo.arguments.contains("--reset") { defaults.removeObject(forKey: storageKey) }
         configuration = defaults.data(forKey: storageKey).flatMap { try? JSONDecoder().decode(AIConfiguration.self, from: $0) } ?? AIConfiguration()
-        hasSavedKey = (try? key()) != nil
+        hasSavedKey = (try? self.key()) != nil
     }
 
     var isReady: Bool { configuration.enabled && !configuration.model.isEmpty && hasSavedKey }
@@ -74,7 +74,7 @@ final class AISettings {
         let encoded = try JSONEncoder().encode(candidate)
         defaults.set(encoded, forKey: storageKey)
         configuration = candidate
-        hasSavedKey = (try? key()) != nil
+        hasSavedKey = (try? self.key()) != nil
     }
 
     func disconnect() throws {
