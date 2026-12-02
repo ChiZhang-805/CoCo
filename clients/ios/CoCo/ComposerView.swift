@@ -6,6 +6,7 @@ import UIKit
 struct ComposerView: View {
     @Environment(TaskStore.self) private var store
     @Environment(AISettings.self) private var ai
+    @Environment(DroneDreamAccount.self) private var account
     @Environment(SpeechInput.self) private var speech
     @Environment(\.cocoReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -93,7 +94,7 @@ struct ComposerView: View {
             }
             .padding(10)
             .background(Color("Surface"), in: .rect(cornerRadius: 26))
-            Text(store.currentChat.attachments.isEmpty ? (ai.isReady ? "AI · Recent context only · Check important details" : "On this iPhone · AI not connected") : "\(store.currentChat.attachments.count)/4 files · Extract text to send")
+            Text(store.currentChat.attachments.isEmpty ? ((account.isReady || ai.isReady) ? "AI · Recent context only · Check important details" : "On this iPhone · AI not connected") : "\(store.currentChat.attachments.count)/4 files · Extract text to send")
                 .font(.caption2).foregroundStyle(Color("SecondaryText"))
                 .frame(maxWidth: .infinity)
         }
@@ -185,5 +186,5 @@ struct ComposerView: View {
         }
     }
 
-    private func submit() { speech.stop(); focused = false; store.submit(settings: ai) }
+    private func submit() { speech.stop(); focused = false; store.submit(settings: ai, account: account) }
 }

@@ -170,8 +170,10 @@ final class TaskStore {
         if commit(chats: updated, tasks: tasks, selected: selectedChatID) { removeFile(file) }
     }
 
-    func submit(settings: AISettings? = nil) {
+    func submit(settings: AISettings? = nil, account: DroneDreamAccount? = nil) {
         guard canSend, let index = conversations.firstIndex(where: { $0.id == selectedChatID }) else { return }
+        let connected = account?.isReady == true || settings?.isReady == true
+        let model = account?.isReady == true ? account?.selectedModel?.display_name : settings?.configuration.model
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         var updated = conversations
         var records = tasks
@@ -193,8 +195,8 @@ final class TaskStore {
             }
         } else {
             reply = ChatMessage(id: UUID(), role: .assistant,
-                                text: settings?.isReady == true ? "" : "Saved on this iPhone. Connect a model in Settings → AI connection for AI replies. You can also save a follow-up or extract text from an attachment.", createdAt: .now,
-                                source: settings?.isReady == true ? "ai" : "local", generationState: settings?.isReady == true ? "streaming" : nil, model: settings?.isReady == true ? settings?.configuration.model : nil)
+                                text: connected ? "" : "Saved on this iPhone. Sign in through Settings → DroneDream account, or add a personal AI connection. You can also save a follow-up or extract text from an attachment.", createdAt: .now,
+                                source: connected ? "ai" : "local", generationState: connected ? "streaming" : nil, model: connected ? model : nil)
         }
         if chat.title == "New chat" { chat.title = text.isEmpty ? "Attachments" : String(text.prefix(48)) }
         chat.messages.append(reply)
@@ -203,7 +205,7 @@ final class TaskStore {
         chat.updatedAt = .now
         updated[index] = chat
         if commit(chats: updated, tasks: records, selected: selectedChatID), reply.source == "ai", let settings {
-            startGeneration(chatID: chat.id, messageID: reply.id, settings: settings)
+            startGeneration(chatID: chat.id, messageID: reply.id, settings: settings, account: account)
         }
     }
 
@@ -379,15 +381,15 @@ final class TaskStore {
         }.joined(separator: "\n\n")
     }
 
-    func retryReply(_ message: ChatMessage, settings: AISettings) {
-        guard generatingChatID == nil, settings.isReady, currentChat.messages.last?.id == message.id,
+    func retryReply(_ message: ChatMessage, settings: AISettings, account: DroneDreamAccount) {
+        guard generatingChatID == nil, (settings.isReady || account.isReady), currentChat.messages.last?.id == message.id,
               message.source == "ai" else { return }
         var updated = conversations
         guard let index = updated.firstIndex(where: { $0.id == selectedChatID }) else { return }
         let reply = ChatMessage(id: UUID(), role: .assistant, text: "", createdAt: .now,
-                                source: "ai", generationState: "streaming", model: settings.configuration.model)
+                                source: "ai", generationState: "streaming", model: account.isReady ? account.selectedModel?.display_name : settings.configuration.model)
         updated[index].messages.append(reply)
-        if commit(chats: updated, tasks: tasks, selected: selectedChatID) { startGeneration(chatID: selectedChatID, messageID: reply.id, settings: settings) }
+        if commit(chats: updated, tasks: tasks, selected: selectedChatID) { startGeneration(chatID: selectedChatID, messageID: reply.id, settings: settings, account: account) }
     }
 
     func stopGeneration() {
@@ -398,18 +400,24 @@ final class TaskStore {
         generationToken = nil; generation = nil; generatingChatID = nil; generatingMessageID = nil
     }
 
-    private func startGeneration(chatID: UUID, messageID: UUID, settings: AISettings) {
+    private func startGeneration(chatID: UUID, messageID: UUID, settings: AISettings, account: DroneDreamAccount?) {
         let config = settings.configuration
         let token = UUID()
         generationToken = token; generatingChatID = chatID; generatingMessageID = messageID
         lastStreamSave = .distantPast
         generation = Task {
             do {
-                let key = try settings.key()
                 let messages = try requestMessages(chatID: chatID, configuration: config)
-                try await AIClient.shared.stream(configuration: config, key: key, messages: messages) { [weak self] text in
-                    guard let self, self.generationToken == token else { return }
-                    self.appendReply(text, chatID: chatID, messageID: messageID)
+                if let account, account.isReady {
+                    let text = try await account.reply(messages: messages, requestID: messageID)
+                    guard generationToken == token else { return }
+                    appendReply(text, chatID: chatID, messageID: messageID)
+                } else {
+                    let key = try settings.key()
+                    try await AIClient.shared.stream(configuration: config, key: key, messages: messages) { [weak self] text in
+                        guard let self, self.generationToken == token else { return }
+                        self.appendReply(text, chatID: chatID, messageID: messageID)
+                    }
                 }
                 guard generationToken == token else { return }
                 updateReply(chatID: chatID, messageID: messageID, state: "complete", failure: nil)

@@ -3,6 +3,7 @@ import UIKit
 
 struct SettingsView: View {
     @Environment(AISettings.self) private var ai
+    @Environment(DroneDreamAccount.self) private var account
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -10,6 +11,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    NavigationLink("DroneDream account", systemImage: "person.crop.circle") { AccountView() }
                     NavigationLink("AI connection", systemImage: "sparkles") { AISettingsView() }
                     Button("Microphone & speech", systemImage: "mic") {
                         openURL(URL(string: UIApplication.openSettingsURLString)!)
@@ -18,7 +20,7 @@ struct SettingsView: View {
                     LabeledContent("Text size", value: "System")
                 }
                 Section("About") {
-                    LabeledContent("Mode", value: ai.isReady ? "Connected AI" : "On this iPhone")
+                    LabeledContent("Mode", value: (account.isReady || ai.isReady) ? "Connected AI" : "On this iPhone")
                     LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
                     NavigationLink("Open-source licenses") { LicensesView() }
                     Link("Source & license", destination: URL(string: "https://github.com/ChiZhang-805/CoCo")!)

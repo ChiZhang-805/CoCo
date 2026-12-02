@@ -4,6 +4,7 @@ struct ChatMessageView: View {
     @Environment(TaskStore.self) private var store
     @Environment(ReadingController.self) private var reading
     @Environment(AISettings.self) private var ai
+    @Environment(DroneDreamAccount.self) private var account
     @State private var addingFollowUp = false
     @Environment(\.cocoReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var textSize = 16.0
@@ -35,8 +36,8 @@ struct ChatMessageView: View {
                 }
                 if let failure = message.failure { Text(failure).font(.footnote).foregroundStyle(.secondary) }
                 if message.source == "ai", message.generationState != "streaming", store.currentChat.messages.last?.id == message.id {
-                    Button("Retry reply", systemImage: "arrow.clockwise") { store.retryReply(message, settings: ai) }
-                        .disabled(!ai.isReady || store.generatingChatID != nil).frame(minHeight: 44).font(.footnote)
+                    Button("Retry reply", systemImage: "arrow.clockwise") { store.retryReply(message, settings: ai, account: account) }
+                        .disabled((!ai.isReady && !account.isReady) || store.generatingChatID != nil).frame(minHeight: 44).font(.footnote)
                 }
                 if !message.text.isEmpty && task?.status != .processing {
                     Menu("Message actions", systemImage: "ellipsis") {

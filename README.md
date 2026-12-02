@@ -4,7 +4,7 @@ CoCo 是面向个人使用的空中智能机器人助手：通过自然语言理
 
 **产品语言**　四端仅提供英文版，暂不提供中文版或语言切换。设计稿、实现和验收使用英文文案，覆盖界面标签、无障碍名称、任务状态、错误反馈及应用提供的权限说明。
 
-**产品方向**　未来计划将 CoCo 整合进 DroneDream，作为用户的个人助手。
+**产品方向**　CoCo 与 DroneDream 属于同一套产品，作为用户的个人助手，共用 DroneDream 账号、模型服务和费用归属。CoCo 可使用现有 `*_API_KEY_DroneDream` 配置，不自动使用 NAVA、MedQA 或 MyLaptop 的密钥；移动端通过已认证的模型网关调用，不内置供应商私钥。
 
 **开源许可**　CoCo 的原创软件在 [ChiZhang-805/CoCo](https://github.com/ChiZhang-805/CoCo) 发布，采用 [Apache-2.0](LICENSE)。第三方材料遵循各自的许可。
 

@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(SpeechInput.self) private var speech
     @Environment(ReadingController.self) private var reading
     @Environment(NotificationRouter.self) private var notifications
+    @Environment(DroneDreamAccount.self) private var account
     @Environment(\.scenePhase) private var phase
     @Environment(\.cocoReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -108,6 +109,7 @@ struct RootView: View {
         .alert("Couldn’t complete the change", isPresented: Binding(
             get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } }
         )) { Button("OK") { store.errorMessage = nil } } message: { Text(store.errorMessage ?? "") }
+        .task { await account.restore() }
         .task(id: store.activeTask?.id) {
             if let id = store.activeTask?.id { await store.finishPreparation(id: id) }
         }

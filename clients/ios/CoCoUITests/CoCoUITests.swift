@@ -140,7 +140,7 @@ final class CoCoUITests: XCTestCase {
         field(restored).tap()
         field(restored).typeText("Meet at the west entrance")
         restored.buttons["submit-task"].tap()
-        XCTAssertTrue(restored.staticTexts["Saved on this iPhone. Connect a model in Settings → AI connection for AI replies. You can also save a follow-up or extract text from an attachment."].waitForExistence(timeout: 5))
+        XCTAssertTrue(restored.staticTexts["Saved on this iPhone. Sign in through Settings → DroneDream account, or add a personal AI connection. You can also save a follow-up or extract text from an attachment."].waitForExistence(timeout: 5))
         renameChat(restored, to: "West entrance")
         restored.buttons["chat-options"].tap()
         restored.buttons["Pin Chat"].tap()
