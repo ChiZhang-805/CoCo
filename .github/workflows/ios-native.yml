@@ -136,12 +136,16 @@ jobs:
           path: |
             clients/ios/Build/Screenshots/
             clients/ios/Build/Attachments/*.png
+            clients/ios/Build/Attachments/*.txt
             clients/ios/Build/Attachments/manifest.json
             clients/ios/Build/AccessibilityAttachments/*.png
+            clients/ios/Build/AccessibilityAttachments/*.txt
             clients/ios/Build/AccessibilityAttachments/manifest.json
             clients/ios/Build/PermissionAttachments/*.png
+            clients/ios/Build/PermissionAttachments/*.txt
             clients/ios/Build/PermissionAttachments/manifest.json
             clients/ios/Build/DarkAttachments/*.png
+            clients/ios/Build/DarkAttachments/*.txt
             clients/ios/Build/DarkAttachments/manifest.json
           retention-days: 14
       - uses: actions/upload-artifact@v4

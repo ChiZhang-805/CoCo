@@ -153,7 +153,7 @@ final class TaskStore {
                 let record = TaskRecord(id: UUID(), instruction: text, createdAt: .now, status: .processing, revision: 1, approvalID: UUID())
                 records.insert(record, at: 0)
                 reply = ChatMessage(id: UUID(), role: .assistant, text: "Here’s the pickup plan. Review the demo order to continue.", createdAt: .now, taskID: record.id)
-                if chat.messages.count == 1 { chat.title = record.title }
+                if chat.messages.count == 1 && chat.title == "New chat" { chat.title = record.title }
             }
         } else {
             reply = ChatMessage(id: UUID(), role: .assistant,

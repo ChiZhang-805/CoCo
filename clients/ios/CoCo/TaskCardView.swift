@@ -19,6 +19,8 @@ struct TaskCardView: View {
                         Button("Cancel Demo…", systemImage: "xmark", role: .destructive) { cancelling = true }
                     }
                 }
+                .labelStyle(.iconOnly)
+                .accessibilityIdentifier("task-actions")
                 .frame(minWidth: 44, minHeight: 44)
                 .padding(.top, -12).padding(.trailing, -8)
             }

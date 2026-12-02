@@ -44,7 +44,8 @@ struct ComposerView: View {
                     }
                     .scrollIndicators(.hidden)
                 }
-                TextField("Message CoCo", text: $store.draft, axis: .vertical)
+                TextField("Message CoCo", text: $store.draft,
+                          prompt: Text("Message CoCo").foregroundStyle(Color("SecondaryText")), axis: .vertical)
                     .font(.system(size: inputSize))
                     .lineLimit(1...(typeSize.isAccessibilitySize ? 3 : 4))
                     .focused($focused)

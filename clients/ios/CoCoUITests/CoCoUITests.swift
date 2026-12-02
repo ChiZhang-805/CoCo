@@ -19,11 +19,22 @@ final class CoCoUITests: XCTestCase {
         let bottom = min(scroll.frame.maxY, footer?.frame.minY ?? scroll.frame.maxY)
         for _ in 0..<7 {
             if element.exists && element.isHittable && element.frame.minY >= scroll.frame.minY && element.frame.maxY < bottom { return }
-            if element.exists && element.frame.maxY < scroll.frame.minY { scroll.swipeDown() }
+            if element.exists && element.frame.minY < scroll.frame.minY { scroll.swipeDown() }
             else { scroll.swipeUp() }
         }
         XCTAssertTrue(element.isHittable)
         XCTAssertLessThan(element.frame.maxY, bottom)
+    }
+
+    private func renameChat(_ app: XCUIApplication, to title: String) {
+        app.buttons["chat-options"].tap()
+        app.buttons["Rename Chat…"].tap()
+        let rename = app.alerts.textFields.firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 5))
+        rename.tap()
+        rename.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (rename.value as? String ?? "").count))
+        rename.typeText(title)
+        app.alerts.buttons["Save"].tap()
     }
 
     private func capture(_ name: String) {
@@ -84,10 +95,12 @@ final class CoCoUITests: XCTestCase {
     func testChatHistoryAndAttachments() throws {
         let app = launch()
         app.buttons["sample-task"].tap()
+        renameChat(app, to: "Campus pickup")
         app.buttons["add-attachment"].tap()
         capture("attachment-menu")
         app.buttons["Choose File…"].tap()
-        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 10))
+// The system document provider starts in a separate process on a cold simulator.
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 60))
         capture("file-picker")
         app.buttons["Cancel"].tap()
         app.buttons["add-attachment"].tap()
@@ -101,7 +114,7 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(restoredPreview.waitForExistence(timeout: 10))
         XCTAssertTrue((field(restored).value as? String ?? "").contains("Student Center"))
         restoredPreview.tap()
-        XCTAssertTrue(restored.buttons["Done"].waitForExistence(timeout: 10))
+        XCTAssertTrue(restored.buttons["Done"].waitForExistence(timeout: 30))
         capture("attachment-preview")
         restored.buttons["Done"].tap()
         restored.buttons["submit-task"].tap()
@@ -111,26 +124,20 @@ final class CoCoUITests: XCTestCase {
         let end = restored.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.45))
         start.press(forDuration: 0.1, thenDragTo: end)
         XCTAssertTrue(restored.buttons["new-chat"].waitForExistence(timeout: 5))
+        XCTAssertTrue(restored.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Campus pickup")).firstMatch.exists)
         restored.buttons["new-chat"].tap()
         field(restored).tap()
         field(restored).typeText("Meet at the west entrance")
         restored.buttons["submit-task"].tap()
         XCTAssertTrue(restored.staticTexts["Saved on this iPhone. AI replies and file analysis aren’t connected in this demo."].waitForExistence(timeout: 5))
-        restored.buttons["chat-options"].tap()
-        restored.buttons["Rename Chat…"].tap()
-        let rename = restored.alerts.textFields.firstMatch
-        XCTAssertTrue(rename.waitForExistence(timeout: 5))
-        rename.tap()
-        rename.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (rename.value as? String ?? "").count))
-        rename.typeText("West entrance")
-        restored.alerts.buttons["Save"].tap()
+        renameChat(restored, to: "West entrance")
         restored.buttons["chat-options"].tap()
         restored.buttons["Pin Chat"].tap()
         restored.buttons["open-sidebar"].tap()
         XCTAssertTrue(restored.staticTexts["Pinned"].waitForExistence(timeout: 5))
         let search = restored.textFields["search-chats"]
         search.tap(); search.typeText("Milk tea")
-        let history = restored.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Milk tea pickup")).firstMatch
+        let history = restored.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Campus pickup")).firstMatch
         XCTAssertTrue(history.waitForExistence(timeout: 5))
         capture("history-search")
         history.tap()

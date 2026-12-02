@@ -60,7 +60,7 @@ struct SidebarView: View {
             Text("On this iPhone · Demo").font(.caption).foregroundStyle(Color("SecondaryText")).padding(.bottom, 12)
         }
         .padding(.top, 8)
-        .accessibilityIdentifier("chat-sidebar")
+        .accessibilityElement(children: .contain)
     }
 
     private func section(_ title: String, chats: [Conversation]) -> some View {
