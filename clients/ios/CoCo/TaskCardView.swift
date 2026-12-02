@@ -27,11 +27,13 @@ struct TaskCardView: View {
                 .accessibilityIdentifier("task-status")
             Label("Student Center → Library entrance", systemImage: "mappin.and.ellipse")
                 .font(.subheadline).foregroundStyle(Color("SecondaryText"))
-            VStack(alignment: .leading, spacing: 10) {
-                step("Plan ready", symbol: task.status == .processing ? "circle.dotted" : "checkmark.circle.fill", active: task.status == .processing)
-                step(task.confirmedAt == nil ? "Your approval" : "You confirmed", symbol: task.confirmedAt == nil ? "circle" : "checkmark.circle.fill", active: task.status == .awaitingApproval)
-                step("Merchant confirmation pending", symbol: "clock", active: task.status == .awaitingMerchant)
-                step("Robot feedback pending", symbol: "circle", active: false)
+            if task.status != .cancelled {
+                VStack(alignment: .leading, spacing: 10) {
+                    step(task.status == .processing ? "Preparing plan" : "Plan ready", symbol: task.status == .processing ? "circle.dotted" : "checkmark.circle.fill", active: task.status == .processing)
+                    step(task.confirmedAt == nil ? "Your approval" : "You confirmed", symbol: task.confirmedAt == nil ? "circle" : "checkmark.circle.fill", active: task.status == .awaitingApproval)
+                    step("Merchant confirmation pending", symbol: "clock", active: task.status == .awaitingMerchant)
+                    step("Robot feedback pending", symbol: "circle", active: false)
+                }
             }
             if task.status == .awaitingApproval {
                 Button("Review order") { reviewing = true }
@@ -65,8 +67,13 @@ struct TaskCardView: View {
     }
 
     private func step(_ title: String, symbol: String, active: Bool) -> some View {
-        Label(title, systemImage: task.status == .cancelled && active ? "xmark.circle" : symbol)
+        Label {
+            Text(title).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: symbol)
+        }
             .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(active ? Color("AccentColor") : Color("SecondaryText"))
             .symbolEffect(.pulse, isActive: active && task.status == .processing && !reduceMotion)
     }

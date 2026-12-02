@@ -12,6 +12,7 @@ struct ComposerView: View {
     @ScaledMetric(relativeTo: .body) private var inputSize = 16.0
     @FocusState private var focused: Bool
     @State private var draftBeforeSpeech = ""
+    @State private var dictationChatID: UUID?
     @State private var filesPresented = false
     @State private var photosPresented = false
     @State private var photo: PhotosPickerItem?
@@ -28,7 +29,7 @@ struct ComposerView: View {
                     Text(importIssue).font(.footnote)
                     Spacer()
                     Button("Dismiss attachment error", systemImage: "xmark") { self.importIssue = nil }
-                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                        .labelStyle(.iconOnly).font(.system(size: 20)).frame(width: 44, height: 44)
                 }
                 .foregroundStyle(Color("SecondaryText"))
             }
@@ -58,7 +59,7 @@ struct ComposerView: View {
                     Spacer(minLength: 4)
                     Button(action: toggleSpeech) {
                         Label(speech.isRecording ? "Stop listening" : "Dictate", systemImage: speech.isRecording ? "stop.fill" : "mic")
-                            .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                            .labelStyle(.iconOnly).font(.system(size: 20)).frame(width: 44, height: 44)
                             .symbolEffect(.variableColor, isActive: speech.isRecording && !reduceMotion)
                     }
                     .buttonStyle(.plain)
@@ -66,9 +67,10 @@ struct ComposerView: View {
                     .accessibilityIdentifier("microphone")
                     Button(action: submit) {
                         Label("Send message", systemImage: "arrow.up")
-                            .labelStyle(.iconOnly).font(.system(.body, weight: .semibold)).frame(width: 44, height: 44)
+                            .labelStyle(.iconOnly).font(.system(size: 18, weight: .semibold)).frame(width: 30, height: 30)
                     }
                     .buttonStyle(.glassProminent).buttonBorderShape(.circle)
+                    .frame(minWidth: 44, minHeight: 44)
                     .tint(Color("PrimaryFill")).foregroundStyle(Color("PrimaryText"))
                     .disabled(!store.canSend || speech.isRequesting || importing)
                     .accessibilityIdentifier("submit-task")
@@ -77,10 +79,12 @@ struct ComposerView: View {
             }
             .padding(10)
             .background(Color("Surface"), in: .rect(cornerRadius: 26))
-            Text(store.currentChat.attachments.isEmpty ? "Demo · On this iPhone" : "On this iPhone · Files aren’t uploaded")
+            Text(store.currentChat.attachments.isEmpty ? "Demo · On this iPhone" : "\(store.currentChat.attachments.count)/4 files · Not uploaded")
                 .font(.caption2).foregroundStyle(Color("SecondaryText"))
                 .frame(maxWidth: .infinity)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("composer")
         .photosPicker(isPresented: $photosPresented, selection: $photo, matching: .images)
         .fileImporter(isPresented: $filesPresented, allowedContentTypes: [.pdf, .plainText, .image]) { result in
             let chatID = store.selectedChatID
@@ -109,7 +113,7 @@ struct ComposerView: View {
             }
         }
         .onChange(of: speech.transcript) {
-            guard !speech.transcript.isEmpty else { return }
+            guard dictationChatID == store.selectedChatID, !speech.transcript.isEmpty else { return }
             store.draft = draftBeforeSpeech + (draftBeforeSpeech.isEmpty ? "" : " ") + speech.transcript
         }
         .onChange(of: isObscured) { if isObscured { focused = false } }
@@ -124,7 +128,7 @@ struct ComposerView: View {
             Divider()
             Button("Demo Receipt", systemImage: "doc.text") { addDemoReceipt() }
         } label: {
-            Label("Add attachment", systemImage: "plus").labelStyle(.iconOnly).frame(width: 44, height: 44)
+            Label("Add attachment", systemImage: "plus").labelStyle(.iconOnly).font(.system(size: 20)).frame(width: 44, height: 44)
         }
         .disabled(importing || store.currentChat.attachments.count >= 4)
         .accessibilityIdentifier("add-attachment")
@@ -160,6 +164,7 @@ struct ComposerView: View {
         else {
             focused = false
             draftBeforeSpeech = store.draft
+            dictationChatID = store.selectedChatID
             Task { await speech.start() }
         }
     }

@@ -15,12 +15,15 @@ final class CoCoUITests: XCTestCase {
         app.textFields["request-field"].exists ? app.textFields["request-field"] : app.textViews["request-field"]
     }
 
-    private func reveal(_ element: XCUIElement, in scroll: XCUIElement) {
+    private func reveal(_ element: XCUIElement, in scroll: XCUIElement, above footer: XCUIElement? = nil) {
+        let bottom = min(scroll.frame.maxY, footer?.frame.minY ?? scroll.frame.maxY)
         for _ in 0..<7 {
-            if element.exists && element.isHittable && element.frame.minY >= scroll.frame.minY && element.frame.maxY <= scroll.frame.maxY { return }
-            scroll.swipeUp()
+            if element.exists && element.isHittable && element.frame.minY >= scroll.frame.minY && element.frame.maxY < bottom { return }
+            if element.exists && element.frame.maxY < scroll.frame.minY { scroll.swipeDown() }
+            else { scroll.swipeUp() }
         }
         XCTAssertTrue(element.isHittable)
+        XCTAssertLessThan(element.frame.maxY, bottom)
     }
 
     private func capture(_ name: String) {
@@ -135,6 +138,13 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(restored.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Preview Demo receipt.txt")).firstMatch.exists)
     }
 
+    func testDarkAppearance() throws {
+        let app = launch()
+        app.buttons["sample-task"].tap()
+        XCTAssertTrue(app.buttons["submit-task"].isHittable)
+        capture("chat-dark")
+    }
+
     func testPermissionDenialKeepsDraft() throws {
         let app = launch()
         app.buttons["sample-task"].tap()
@@ -152,7 +162,7 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["submit-task"].isHittable)
         app.buttons["submit-task"].tap()
         XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
-        reveal(app.buttons["review-order"], in: app.scrollViews["chat-scroll"])
+        reveal(app.buttons["review-order"], in: app.scrollViews["chat-scroll"], above: app.otherElements["composer"])
         capture("large-text-task")
         app.buttons["review-order"].tap()
         let total = app.staticTexts["demo-total"]

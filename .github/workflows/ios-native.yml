@@ -16,7 +16,7 @@ concurrency:
 jobs:
   simulator:
     runs-on: macos-26-intel
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 26.6
@@ -43,7 +43,7 @@ jobs:
           open -a Simulator --args -CurrentDeviceUDID "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl status_bar "$DEVICE" override --time '9:41' --batteryState charged --batteryLevel 100
-      - name: Capture native appearances and large text
+      - name: Warm native app
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
@@ -55,27 +55,12 @@ jobs:
           xcrun simctl launch "$DEVICE" org.coco.ios --ui-testing --reset --sample
           sleep 20
           xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-light.png
-          xcrun simctl ui "$DEVICE" appearance dark
-          xcrun simctl terminate "$DEVICE" org.coco.ios
-          xcrun simctl launch "$DEVICE" org.coco.ios --ui-testing --reset --sample
-          sleep 10
-          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-dark.png
-          xcrun simctl ui "$DEVICE" appearance light
-          xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large
-          xcrun simctl terminate "$DEVICE" org.coco.ios
-          xcrun simctl launch "$DEVICE" org.coco.ios --ui-testing --reset --sample
-          sleep 10
-          xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-large-text.png
-          xcrun simctl ui "$DEVICE" content_size large
       - name: Test native interaction
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
           set -o pipefail
           mkdir -p clients/ios/Build
-          xcrun simctl io "$DEVICE" recordVideo clients/ios/Build/native-interaction.mov &
-          VIDEO_PID=$!
-          trap 'kill -INT "$VIDEO_PID"; wait "$VIDEO_PID" || true' EXIT
           xcodebuild -project clients/ios/CoCo.xcodeproj -scheme CoCo \
             -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" \
             -parallel-testing-enabled NO \
@@ -83,6 +68,7 @@ jobs:
             -resultBundlePath clients/ios/Build/Interaction.xcresult \
             -skip-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable \
             -skip-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
+            -skip-testing:CoCoUITests/CoCoUITests/testDarkAppearance \
             CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/interaction.log
       - name: Check denied system microphone permission
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
@@ -113,6 +99,21 @@ jobs:
             -resultBundlePath clients/ios/Build/Accessibility.xcresult \
             -only-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable \
             CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/accessibility.log
+      - name: Check native dark appearance
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        env:
+          DEVICE: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcrun simctl ui "$DEVICE" appearance dark
+          trap 'xcrun simctl ui "$DEVICE" appearance light' EXIT
+          xcodebuild -project clients/ios/CoCo.xcodeproj -scheme CoCo \
+            -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" \
+            -parallel-testing-enabled NO \
+            -derivedDataPath clients/ios/Build/DerivedData \
+            -resultBundlePath clients/ios/Build/Dark.xcresult \
+            -only-testing:CoCoUITests/CoCoUITests/testDarkAppearance \
+            CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/dark.log
       - name: Export XCTest screenshots
         if: always()
         run: |
@@ -124,6 +125,9 @@ jobs:
           fi
           if [ -d clients/ios/Build/Permission.xcresult ]; then
             xcrun xcresulttool export attachments --path clients/ios/Build/Permission.xcresult --output-path clients/ios/Build/PermissionAttachments
+          fi
+          if [ -d clients/ios/Build/Dark.xcresult ]; then
+            xcrun xcresulttool export attachments --path clients/ios/Build/Dark.xcresult --output-path clients/ios/Build/DarkAttachments
           fi
       - uses: actions/upload-artifact@v4
         if: always()
@@ -137,6 +141,8 @@ jobs:
             clients/ios/Build/AccessibilityAttachments/manifest.json
             clients/ios/Build/PermissionAttachments/*.png
             clients/ios/Build/PermissionAttachments/manifest.json
+            clients/ios/Build/DarkAttachments/*.png
+            clients/ios/Build/DarkAttachments/manifest.json
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
@@ -147,12 +153,14 @@ jobs:
             clients/ios/Build/Attachments/
             clients/ios/Build/AccessibilityAttachments/
             clients/ios/Build/PermissionAttachments/
+            clients/ios/Build/DarkAttachments/
             clients/ios/Build/Interaction.xcresult/
             clients/ios/Build/Accessibility.xcresult/
             clients/ios/Build/Permission.xcresult/
+            clients/ios/Build/Dark.xcresult/
             clients/ios/Build/xcodebuild.log
             clients/ios/Build/interaction.log
             clients/ios/Build/accessibility.log
             clients/ios/Build/permission.log
-            clients/ios/Build/native-interaction.mov
+            clients/ios/Build/dark.log
           retention-days: 14

@@ -12,7 +12,7 @@ struct SidebarView: View {
     private var chats: [Conversation] {
         store.conversations.filter { chat in
             !chat.isEmpty && (!tasksOnly || !chat.taskIDs.isEmpty) && (query.isEmpty ||
-                chat.title.localizedStandardContains(query) || chat.messages.contains { $0.text.localizedStandardContains(query) || $0.attachments.contains { $0.name.localizedStandardContains(query) } })
+                chat.title.localizedStandardContains(query) || chat.draft.localizedStandardContains(query) || chat.attachments.contains { $0.name.localizedStandardContains(query) } || chat.messages.contains { $0.text.localizedStandardContains(query) || $0.attachments.contains { $0.name.localizedStandardContains(query) } })
         }.sorted { $0.updatedAt > $1.updatedAt }
     }
 
@@ -73,9 +73,11 @@ struct SidebarView: View {
                         Image(systemName: chat.taskIDs.isEmpty ? "bubble.left" : "checklist")
                             .foregroundStyle(Color("SecondaryText")).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(chat.title).font(.callout).foregroundStyle(.primary).lineLimit(2)
+                            Text(chat.title == "New chat" && !chat.draft.isEmpty ? String(chat.draft.prefix(48)) : chat.title).font(.callout).foregroundStyle(.primary).lineLimit(2)
                             if let task = store.tasks.first(where: { chat.taskIDs.contains($0.id) }) {
                                 Text(task.status.title).font(.caption).foregroundStyle(Color("SecondaryText"))
+                            } else if !chat.draft.isEmpty || !chat.attachments.isEmpty {
+                                Text("Draft").font(.caption).foregroundStyle(Color("SecondaryText"))
                             }
                         }
                         Spacer(minLength: 0)
