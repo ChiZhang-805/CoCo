@@ -1,0 +1,109 @@
+{
+  "source_commit": "6828ddc9ff7dc83b1476da2aa21df8868718bc3d",
+  "run": "https://github.com/ChiZhang-805/CoCo/actions/runs/46928384258",
+  "artifact_sha256": "bc32d96f43116d83f53656bb2596daca07b55483bb8c287d71ee8e9db1243e4a",
+  "device": "iPhone 15 Plus",
+  "runtime": "iOS 26.5",
+  "files": {
+    "light.png": {
+      "original": "motion-light-b.png",
+      "sha256": "0be556cad3aee94d0dac9e997385e150bc9a148c07a196dba372ea49b608bc87",
+      "transform": "none"
+    },
+    "dark.png": {
+      "original": "motion-dark-a.png",
+      "sha256": "59596bd90903a376c0098750f98b118a2cf1b6271a417c92df2f2eb93c33863f",
+      "transform": "none"
+    },
+    "sidebar.png": {
+      "original": "motion-sidebar-a.png",
+      "sha256": "c84abc5c66d999ee970431f4848aa9898a2c3df379ed6be8fca7b77e84af864a",
+      "transform": "none"
+    },
+    "reduced.png": {
+      "original": "motion-reduced-a.png",
+      "sha256": "0be556cad3aee94d0dac9e997385e150bc9a148c07a196dba372ea49b608bc87",
+      "transform": "none"
+    },
+    "large.png": {
+      "original": "motion-large-a.png",
+      "sha256": "c547f078c99e69f6d8ec622057d4aba4a831d7dceb991be6344b1cb273317187",
+      "transform": "none"
+    },
+    "dark.mp4": {
+      "original": "motion-dark.mp4",
+      "sha256": "043f13cb7bcae1d836d8424f64c3522d4b9cf0895534da19b2cb247fb91ab470",
+      "transform": "none"
+    },
+    "dark.gif": {
+      "original": "motion-dark.gif",
+      "sha256": "ff65d1e34df4ee0ceb1577eb1b867fcd1fd357e050bfee1e669a25b76253caa2",
+      "transform": "First 6 seconds, 430x932, 10 fps, original timestamps, no interpolation"
+    },
+    "sidebar.mp4": {
+      "original": "motion-sidebar.mp4",
+      "sha256": "2ce4d43757a7044ecb496316917bdd9509eb1cab33d2637758f4d772888b4db9",
+      "transform": "none"
+    },
+    "sidebar.gif": {
+      "original": "motion-sidebar.gif",
+      "sha256": "f572739dd771cc58710fbe904c04cbcc4a67d38a19f2e39524070478714dd6d8",
+      "transform": "First 6 seconds, 430x932, 10 fps, original timestamps, no interpolation"
+    },
+    "stopped.png": {
+      "original": "Attachments\\083B2B37-8B76-4751-86BB-35E03BAFF498.png",
+      "sha256": "1b429f4bcc2781d5a8eb019c82572befb2c17b60dc4efae560d8b19b68f291b6",
+      "transform": "none"
+    }
+  },
+  "review": {
+    "light": {
+      "changed_bounds": [
+        0,
+        87,
+        1290,
+        533
+      ],
+      "a_sha256": "76ba3e3079309b09faada102a2371a5d2d367ac5ac4e4b8fe9437afceef8a922",
+      "duration_seconds": 6.311667,
+      "recorded_frames_in_first_6s": 245,
+      "gif_frames": 60
+    },
+    "dark": {
+      "changed_bounds": [
+        455,
+        807,
+        531,
+        844
+      ],
+      "a_sha256": "59596bd90903a376c0098750f98b118a2cf1b6271a417c92df2f2eb93c33863f",
+      "duration_seconds": 11.86,
+      "recorded_frames_in_first_6s": 242,
+      "gif_frames": 60
+    },
+    "sidebar": {
+      "changed_bounds": null,
+      "a_sha256": "c84abc5c66d999ee970431f4848aa9898a2c3df379ed6be8fca7b77e84af864a",
+      "duration_seconds": 11.65,
+      "recorded_frames_in_first_6s": 446,
+      "gif_frames": 60
+    },
+    "reduced": {
+      "changed_bounds": null,
+      "a_sha256": "0be556cad3aee94d0dac9e997385e150bc9a148c07a196dba372ea49b608bc87",
+      "duration_seconds": 0.066667,
+      "recorded_frames_in_first_6s": 1,
+      "gif_frames": 60
+    },
+    "large": {
+      "changed_bounds": [
+        389,
+        1586,
+        761,
+        1901
+      ],
+      "a_sha256": "c547f078c99e69f6d8ec622057d4aba4a831d7dceb991be6344b1cb273317187"
+    }
+  },
+  "screenshots_artifact_sha256": "152ebc59c0ad9c966438468ef94aab4f77465e66a0a226f525138a08e41b07e3"
+}
