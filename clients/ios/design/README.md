@@ -137,7 +137,7 @@
 
 ## TestFlight 接续
 
-发布目标为 **NAVA 保持现有测试人员，CoCo 仅本人内测**。可以共用现有 Apple Developer Team，但 CoCo 使用独立 App 记录和 Bundle ID。以下是依据 Apple 官方文档确定的配置目标，尚未核对或修改 App Store Connect 实际账号；不能将本节当作已完成上传或已隔离的证明。
+发布目标为 **NAVA 保持现有测试人员，CoCo 仅本人内测**。用户已确认 NAVA 现有人员是 App Store Connect 内部测试用户，因此必须核对 App 访问权限和 TestFlight 分发两层。可以共用现有 Apple Developer Team，但 CoCo 使用独立 App 记录和 Bundle ID。以下是依据 Apple 官方文档确定的配置目标，尚未核对或修改 App Store Connect 实际账号；不能将本节当作已完成上传或已隔离的证明。
 
 | 配置 | NAVA | CoCo |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ Apple 的[内部测试组](https://developer.apple.com/help/app-store-connect/te
 
 上传前依次完成：
 
-1. 核对 NAVA 测试人员是外部测试人员还是 App Store Connect 内部用户。外部人员保留在 NAVA；内部用户还需检查 Users and Access → People → Apps，按实际职责保留 NAVA、排除 CoCo，并核查是否启用 All Apps。
+1. NAVA 现有人员已确认为内部用户：逐一检查 Users and Access → People → Apps，对可限制的测试用户改为仅 NAVA，排除 CoCo，并取消 All Apps；保留其 NAVA 测试组和可用构建。实际名单、角色及权限值仍需在后台核对。
 2. 用户创建 CoCo 独立 App 记录时，在 User Access 选择 Limited Access，仅授予需要的账号。[创建 App](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)支持限制访问；但 Account Holder、Admin、Finance、Access to Reports 等全局权限不受这种限制。[编辑 App 权限](https://developer.apple.com/help/app-store-connect/manage-your-team/edit-access-to-apps/)还说明 Certificates, Identifiers & Profiles 的访问限制例外。遇到已有全局角色，先核对其实际工作职责；不能把创建单人组说成后台权限也已隔离，或擅自撤掉 NAVA 发布负责人权限。
 3. 在 CoCo → TestFlight → Internal Testing 创建 `CoCo — Personal`，关闭 Enable automatic distribution，只加入本人。若存在 `App Store Connect Users` 组，同步核对其成员；Apple 明确该组可自动获得符合条件的构建。[构建分发规则](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-testers-to-builds/)还允许 Individual Testers，必须一起检查，不能只看自建组。
 4. 首批建议通过 Xcode 的 TestFlight Internal Only 上传。该标记禁止该构建用于外部测试或正式发布；将来面向外部需重新上传普通分发构建。它只限制分发类型，不自动排除其他内部测试人员，因此前述权限和组检查仍必需。[Apple 说明](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)
