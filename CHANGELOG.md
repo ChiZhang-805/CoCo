@@ -89,9 +89,10 @@
 ## iOS 客户端
 
 ### 2026-12-03 · 未发布 · 进行中
-- 配：CoCo 独立上传 API 凭据和唯一测试者信息已写入本仓库 testflight 环境 Secrets；未写入公开源码。Apple API 实时校验 App 归属，当前零组、零测试人员。
-- 配：本机专用凭据目录限制为当前用户和 SYSTEM；独立分发证书已签发，并通过公钥匹配、Team、分发身份与有效期核验；加密 P12 和密码已配置到 GitHub，尚缺 CoCo 专用分发描述文件。
-- 验：修正后的设备归档重跑因 GitHub macOS arm64 runner 容量不足、未分配执行节点而取消，已申请重跑；不能将此结果视为代码通过或上传完成。
+- 配：CoCo 独立上传所需 7 项 Secrets 已齐备；描述文件通过 CMS 签名、Team、Bundle ID、分发类型、有效期及嵌入证书逐字节匹配检查。私钥及密码未写入公开源码。
+- 移：现有签名材料及 3 个 Downloads 原件统一实际迁入项目 `.private/AppleSigning`；10 个文件、24,391 字节逐一核对 SHA-256，迁移记录保存在忽略目录。新增根 `.gitignore` 排除整个 `.private`；访问权限限定当前 Windows 用户与 SYSTEM。
+- 验：设备 Release 检查 `46948905419` 第二次运行成功；提交 `6d09620` 的归档、身份、图标、arm64 架构及 8 项分发边界测试通过。
+- 配：已创建 CoCo - Personal 内部组，关闭自动分发；当前零测试人员。API 添加本人现有测试身份返回 `409 STATE_ERROR: Tester(s) cannot be assigned`，待本人在后台加入自己的账号并复核；尚未开始签名上传，未改变 NAVA 测试组。
 
 ### 2026-12-03 · 未发布 · 进行中
 - 改：工程、UI 测试及模拟器命令同步已注册的 `com.chizhang.cocobot`，设置 Team `P9N6YYZ7Y9`；关联本人创建的 App Store Connect 记录 `6842136608`。

@@ -2,7 +2,7 @@
 
 目标：NAVA 的现有内部测试人员继续只测试 NAVA；CoCo 首批只分发给项目所有者本人。先检查 App 访问权限与全部 TestFlight 入口，再上传 CoCo；构建处理完成后再次核对接收范围，最后由本人安装。
 
-本文供本人或受委托员工逐步执行。App 已由本人创建；本人已确认其他成员只访问 NAVA，CoCo 测试组尚未创建。API 凭据已配置并完成实时查询，当前 CoCo 为零组、零测试人员；分发证书与私钥匹配并已配置到 GitHub，描述文件及实际上传尚未完成，每次上传仍需重新检查。下文“本人”专指 CoCo 所有者，不是代操作员工。
+本文供本人或受委托员工逐步执行。App 已由本人创建；本人已确认其他成员只访问 NAVA。CoCo 的 7 项云端签名 Secrets 已齐备，分发描述文件与 Team、Bundle ID、证书完全匹配；未签名设备 Release 检查已通过。已创建内部组 `CoCo - Personal` 并关闭自动分发，目前仍为零测试人员：Apple API 加入本人现有测试身份时返回 `409 STATE_ERROR: Tester(s) cannot be assigned`，需要本人按第 5 节在后台加入自己的账号。确认组内仅本人后才触发首次签名上传。下文“本人”专指 CoCo 所有者，不是代操作员工。
 
 ## 1 开始前准备
 
@@ -73,7 +73,7 @@
 
 1. 打开 **Apps → CoCo → TestFlight**，先确认页面顶部是 CoCo。
 2. 在 **Internal Testing** 旁点击 **+**。
-3. 组名填写 **CoCo — Personal**。
+3. 组名填写 **CoCo - Personal**。
 4. 创建前取消 **Enable automatic distribution（启用自动分发）**，再创建组。
 5. 在该组点击 **Invite Testers** 或 Testers 旁的 **+**；只选本人账号，点击 **Add**。如果尚无构建，暂时没有安装邀请属于正常情况。
 6. 检查左侧所有其他内部组，尤其是可能存在的 **App Store Connect Users**。任何组都不能包含其他人员；如果误加入，只在 **CoCo** 的该组中选择人员并 **Remove**，不要删除 NAVA 组或 Users and Access 中的账号。重新进入组确认结果。
@@ -100,7 +100,7 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 ### 6.1 Windows 操作、GitHub 云端 Mac 构建
 
-入口为现有 [CoCo native iOS 工作流](https://github.com/ChiZhang-805/CoCo/actions/workflows/ios-native.yml)，它调用 TestFlight 子工作流；代码在 `.github/workflows/ios-testflight.yml`、`clients/ios/Archive.sh` 和 `clients/ios/TestFlight.mjs`。使用 Xcode 26.6 / macos-26。主入口 `validation=release`（子工作流 `mode=validate`）编译真正的 arm64 设备 Release Archive；`validation=upload` 才会读取签名材料并上传 Internal Only 构建。未签名检查通过不等于签名或 Apple 接收通过。
+入口为现有 [CoCo native iOS 工作流](https://github.com/ChiZhang-805/CoCo/actions/workflows/ios-native.yml)，它调用 TestFlight 子工作流；代码在 `.github/workflows/ios-testflight.yml`、`clients/ios/Archive.sh` 和 `clients/ios/TestFlight.mjs`。使用 Xcode 26.6 / macos-26。主入口 `validation=release`（子工作流 `mode=validate`）编译真正的 arm64 设备 Release Archive；`validation=upload` 才会读取签名材料并上传 Internal Only 构建。未签名检查通过不等于签名或 Apple 接收通过。 已完成的设备 Release 检查：[Actions 46948905419，第二次运行](https://github.com/ChiZhang-805/CoCo/actions/runs/46948905419)，提交 `6d09620`；设备归档、Bundle ID、图标、arm64 架构及 8 项分发边界测试均通过。
 
 先在 **CoCo 仓库 → Settings → Environments → testflight** 配置下列 Secrets（不是 NAVA 仓库，也不是公开文件）：
 
@@ -118,20 +118,21 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 1. **App Store Connect → 用户和访问 → 集成 → App Store Connect API → Team Keys**，新建 `CoCo TestFlight`，采用满足上传与 TestFlight 查询的 Developer 角色。若尚未启用 API，由账户持有人申请访问。下载 `.p8` 并妥善保管，仅能下载一次；把它和 Key ID / Issuer ID 放入上述 CoCo Secrets，不发到聊天。Team API Key 的角色作用于团队，不能把这个名称当成 Apple 层面的单 App 权限；脚本固定核对 CoCo App ID 和 Bundle ID，不读取或修改 NAVA 测试组。
 2. 准备 Apple Distribution 证书及其私钥。只有 `.cer` 文件不能签名。已有获准用于 CoCo 的可导出证书时可由持有人导出 `.p12`；不要假定能从 NAVA 的 GitHub Secrets 读回私钥，也不要撤销 NAVA 正在使用的证书。
-3. 若需在 Windows 新建证书，可用 Git 自带 OpenSSL，在 `Q:\CodexData\Credentials\Apple\CoCo` 生成加密私钥和 CSR（不要放进源码目录）。下列命令由本人在 PowerShell 执行，密码由 OpenSSL 交互输入：
+3. 本机签名材料长期放在项目内的 `.private/AppleSigning`（当前完整路径 `Z:\CoCo-Workspace\.private\AppleSigning`）。目录已由根 `.gitignore` 排除，Windows 访问权限只授予当前用户和 SYSTEM；不属于 Build、缓存或可清理下载。现有 API 私钥、加密分发私钥、CSR、证书、P12 和 DPAPI 密码文件已从原保管目录迁入；本次 3 个下载原件实际移入其 `original-downloads` 子目录，原 Downloads 路径已移除。迁移清单在忽略目录 `.private/credential-migration.json`，10 个文件的字节数及 SHA-256 均已复核；没有删除旧副本或重建密钥。DPAPI 密码文件依赖当前 Windows 用户环境，不能将文件复制到另一台电脑便视为可解密的备份。
+
+   当前已完成证书配置，不要重复生成。以后确需新证书时，在已设置上述权限的目录中使用 Git 自带 OpenSSL；以下命令从项目根目录执行，密码由 OpenSSL 交互输入：
 
    ```powershell
-   New-Item -ItemType Directory -Force 'Q:\CodexData\Credentials\Apple\CoCo' | Out-Null
-   Set-Location 'Q:\CodexData\Credentials\Apple\CoCo'
-   if (Test-Path -LiteralPath CoCo.key) { throw 'CoCo.key already exists; preserve it and reuse its CSR.' }
-   & 'C:\Program Files\Git\usr\bin\openssl.exe' req -new -newkey rsa:2048 -keyout CoCo.key -out CoCo.certSigningRequest -subj '/CN=CoCo Distribution'
+   Set-Location '.private\AppleSigning'
+   if (Test-Path -LiteralPath CoCo-Distribution.key) { throw 'CoCo-Distribution.key already exists; preserve it and reuse its CSR.' }
+   & 'C:\Program Files\Git\usr\bin\openssl.exe' req -new -newkey rsa:2048 -keyout CoCo-Distribution.key -out CoCo-Distribution.certSigningRequest -subj '/CN=CoCo Distribution'
    ```
 
-   在 Apple Developer → Certificates → **+ → Apple Distribution** 上传 CSR，下载本次证书并保存为 `CoCo.cer`。如达到证书数量限制，核对已有证书用途，不撤销未知或 NAVA 证书。随后在同一目录转换：
+   在 Apple Developer → Certificates → **+ → Apple Distribution** 上传 CSR，下载本次证书并保存为 `CoCo-Distribution.cer`。如达到证书数量限制，核对已有证书用途，不撤销未知或 NAVA 证书。随后在同一目录转换：
 
    ```powershell
-   & 'C:\Program Files\Git\usr\bin\openssl.exe' x509 -inform DER -in CoCo.cer -out CoCo.pem
-   & 'C:\Program Files\Git\usr\bin\openssl.exe' pkcs12 -export -inkey CoCo.key -in CoCo.pem -out CoCo.p12
+   & 'C:\Program Files\Git\usr\bin\openssl.exe' x509 -inform DER -in CoCo-Distribution.cer -out CoCo-Distribution.pem
+   & 'C:\Program Files\Git\usr\bin\openssl.exe' pkcs12 -export -inkey CoCo-Distribution.key -in CoCo-Distribution.pem -out CoCo-Distribution.p12
    ```
 
 4. Apple Developer → Profiles → **+ → Distribution → App Store Connect**，App ID 选择 `com.chizhang.cocobot`，证书选择上一步对应的 Apple Distribution，名称可用 `CoCo App Store`；生成并下载 `.mobileprovision`。不要选择 NAVA、Development 或 Ad Hoc 描述文件。
@@ -169,8 +170,8 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 1. 回到 **Apps → CoCo → TestFlight → iOS**，打开刚上传的构建号，等到处理完成。
 2. 如显示 **Missing Compliance**，点击 **Manage**，依据本次二进制实际使用的加密功能回答问题或提交所需材料。不能因为是内部测试就跳过，也不要为了消除提示擅自将加密声明改成 false。
 3. 查看该构建的 **Groups** 和 **Individual Testers**。在手动分发前，预期为空，或仅包含成员已核实为本人的默认组；不能出现 NAVA 测试人员或其他组成员。
-4. 再打开 **CoCo — Personal → Testers**，确认只有本人一个账号。若第 5 节尚未能加人，此时仅加入本人。
-5. 在 **CoCo — Personal** 点击 **Add Builds**，选择刚核对的构建并继续。
+4. 再打开 **CoCo - Personal → Testers**，确认只有本人一个账号。若第 5 节尚未能加人，此时仅加入本人。
+5. 在 **CoCo - Personal** 点击 **Add Builds**，选择刚核对的构建并继续。
 6. 在 **What to Test** 填入下方说明，再点击 **Add**。系统随后可向本人发送测试邀请/更新通知。
 7. 返回该构建，再检查一次 Groups 与 Individual Testers：所有关联组和单独测试人员去重后，只有本人。再次确认外部测试和公开链接未启用。
 

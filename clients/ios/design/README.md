@@ -141,4 +141,4 @@
 
 本人已创建 CoCo - Your Flight Bot（App ID `6842136608`），工程使用已注册 Bundle ID `com.chizhang.cocobot`、Team `P9N6YYZ7Y9`。`Build.sh` 保持模拟器验证；`ios-native.yml` 的 release/upload 选项通过 `ios-testflight.yml` / `Archive.sh` 提供设备 Release 检查及手动 Internal Only 上传。Windows 可按操作手册配置 CoCo 独立的 GitHub 签名 Secrets。
 
-本人已确认其他成员仅访问 NAVA；Apple API 已核实 CoCo 为零组、零测试人员；API 凭据及分发证书已配置，CoCo 描述文件和实际签名上传仍未完成。手册包含默认组、Individual Testers、全局权限例外及误分发处理；这些项目不能仅凭单人组名称视为已通过。真机验收以实际 iOS 版本、外观、字号、显示缩放与 Reduce Motion 为准。
+本人已确认其他成员仅访问 NAVA；CoCo 的 API、证书和描述文件等 7 项 Secrets 已配齐，描述文件中的证书与本机分发证书逐字节匹配。设备 Release 检查 `46948905419` 第二次运行通过。内部组 `CoCo - Personal` 已创建、自动分发关闭，目前为空；API 加入本人测试身份返回不可分配，需要本人在后台手动加入自己的账号，复核后再触发签名上传。本机签名材料已实际迁入项目忽略目录 `.private/AppleSigning`，不属于构建清理范围。手册包含默认组、Individual Testers、全局权限例外及误分发处理；这些项目不能仅凭单人组名称视为已通过。真机验收以实际 iOS 版本、外观、字号、显示缩放与 Reduce Motion 为准。
