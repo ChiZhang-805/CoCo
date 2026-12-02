@@ -59,8 +59,8 @@ jobs:
           mkdir -p clients/ios/Build/Screenshots
           xcrun simctl install "$DEVICE" clients/ios/Build/DerivedData/Build/Products/Debug-iphonesimulator/CoCo.app
           xcrun simctl ui "$DEVICE" appearance light
-          xcrun simctl terminate "$DEVICE" org.coco.ios || true
-          xcrun simctl launch "$DEVICE" org.coco.ios --ui-testing --reset --sample
+          xcrun simctl terminate "$DEVICE" com.chizhang.cocobot || true
+          xcrun simctl launch "$DEVICE" com.chizhang.cocobot --ui-testing --reset --sample
           sleep 20
           xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-light.png
       - name: Capture native loading motion
@@ -106,7 +106,7 @@ jobs:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
           set -o pipefail
-          xcrun simctl privacy "$DEVICE" revoke microphone org.coco.ios
+          xcrun simctl privacy "$DEVICE" revoke microphone com.chizhang.cocobot
           xcodebuild -project clients/ios/CoCo.xcodeproj -scheme CoCo \
             -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" \
             -parallel-testing-enabled NO \

@@ -1,0 +1,83 @@
+name: CoCo TestFlight
+
+on:
+  push:
+    branches: [ios/native-liquid-glass]
+    paths:
+      - clients/ios/CoCo/**
+      - clients/ios/CoCo.xcodeproj/**
+      - clients/ios/Archive.sh
+      - clients/ios/TestFlight.mjs
+      - clients/ios/tests/**
+      - .github/workflows/ios-testflight.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Unsigned Release check or signed internal-only upload
+        type: choice
+        default: validate
+        options: [validate, upload]
+      build_number:
+        description: Positive build number; blank uses this workflow run number
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coco-testflight
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    if: github.event_name == 'push' || inputs.mode == 'validate'
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.6.app/Contents/Developer
+          xcodebuild -version
+      - name: Test upload recipient checks
+        run: node --test clients/ios/tests/testflight.test.mjs
+      - name: Validate unsigned device Release archive
+        env:
+          COCO_BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+        run: bash clients/ios/Archive.sh validate
+
+  upload:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'upload' && github.ref == 'refs/heads/ios/native-liquid-glass'
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: testflight
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.6.app/Contents/Developer
+          xcodebuild -version
+      - name: Test upload recipient checks
+        run: node --test clients/ios/tests/testflight.test.mjs
+      - name: Verify recipients, sign and upload internal-only build
+        env:
+          COCO_BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+          APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_APP_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_APP_BASE64 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          COCO_TESTER_EMAIL: ${{ secrets.COCO_TESTER_EMAIL }}
+        run: bash clients/ios/Archive.sh upload

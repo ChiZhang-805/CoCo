@@ -2,15 +2,15 @@
 
 目标：NAVA 的现有内部测试人员继续只测试 NAVA；CoCo 首批只分发给项目所有者本人。先检查 App 访问权限与全部 TestFlight 入口，再上传 CoCo；构建处理完成后再次核对接收范围，最后由本人安装。
 
-本文是供本人或受委托员工逐步执行的流程，不是后台操作完成记录。实际账号、人员角色、测试组和签名尚未核对，CoCo 尚未由本任务上传。下文“本人”专指 CoCo 所有者，不是代操作员工。
+本文供本人或受委托员工逐步执行。App 已由本人创建；本人已确认其他成员只访问 NAVA，CoCo 测试组尚未创建。签名及实际上传尚未完成，后台名单仍需通过上传前检查。下文“本人”专指 CoCo 所有者，不是代操作员工。
 
 ## 1 开始前准备
 
 - 浏览器登录 [App Store Connect](https://appstoreconnect.apple.com/)，由 Account Holder 本人执行账号权限检查与首次分发。若员工协助，使用自己的获准账号，不共享密码、验证码或签名私钥。
 - 确认右上角当前团队是拥有 NAVA 的 Apple Developer Team；如果能切换多个团队，先选对团队。
 - 私下核对本人的 App Store Connect 账号邮箱，以及 iPhone 接受 TestFlight 邀请使用的 Apple 账号。本流程建议统一使用本人同一账号，减少邀请绑定混淆；这些信息不填进公共仓库。
-- Windows 可以完成第 2 至第 5 节的后台操作。第 6 节的签名归档上传需要安装兼容 Xcode 的 Mac。没有 Mac 时先完成后台配置，将第 6 节交给获准的 Mac 操作人员；当前 GitHub 工作流只运行模拟器测试，不具备一键上传能力。
-- 准备 CoCo 的最终 Bundle ID、Team、App 记录和构建号。工程当前为 `org.coco.ios`、`0.1.0 (1)`，Bundle ID 仍待确认，未设置 DEVELOPMENT_TEAM。现有 `Build.sh` 和 CI 使用 `CODE_SIGNING_ALLOWED=NO`，其模拟器产物不能当成上传包。
+- Windows 可完成后台和凭据配置，再使用第 6.1 节的 GitHub 云端 Mac 构建；有 Mac 时也可采用第 6.2 节的 Xcode 操作。普通源码推送只检查构建，上传必须手动触发。
+- 已注册 Bundle ID `com.chizhang.cocobot`，Team `P9N6YYZ7Y9`；App Store Connect 记录为 [CoCo - Your Flight Bot](https://appstoreconnect.apple.com/apps/6842136608)，App ID `6842136608`。工程已同步身份，版本起点 `0.1.0 (1)`；云端构建号默认使用工作流 run number，也可手动指定未使用的正整数。`Build.sh` / `ios-native.yml` 仍是模拟器入口；`Archive.sh validate` 仅验证未签名设备 Release，不能安装或上传。
 
 **操作结果：** 能在正确团队的 Apps 页面找到 NAVA，且清楚哪个账号是唯一 CoCo 测试者。先不点上传或分发。
 
@@ -58,10 +58,10 @@
 
 1. 打开 [Apple Developer 账号](https://developer.apple.com/account/)，确认同一 Team。
 2. 进入 **Certificates, Identifiers & Profiles → Identifiers**，先检查 CoCo 的标识是否已存在。
-3. 不存在时点击 **+ → App IDs → App**，填写描述 `CoCo`，选择 **Explicit**，填写最终 Bundle ID；此值必须与 Xcode 完全一致，并且不能使用 NAVA 的 Bundle ID。`org.coco.ios` 只有在确认归属和可用后才能采用。
+3. 不存在时点击 **+ → App IDs → App**，填写描述 `CoCo`，选择 **Explicit**，填写最终 Bundle ID；此值必须与 Xcode 完全一致，并且不能使用 NAVA 的 Bundle ID。本项目已注册 `com.chizhang.cocobot`，直接核对现有标识，不再创建占位标识。
 4. 只配置 App 实际需要的能力，复核后注册；若提示标识已被占用，先确认已有标识的归属，不反复注册。
 5. 回到 **App Store Connect → Apps → + → New App**。
-6. 填写：平台 **iOS**；名称 **CoCo**（若不可用由本人确定替代名）；主语言 **English**；Bundle ID 选择上面确认的值；SKU 使用团队内唯一的内部标识，例如 `coco-ios`。
+6. 填写：平台 **iOS**；名称 **CoCo - Your Flight Bot**（本人已选定）；主语言 **English**；Bundle ID 选择上面确认的值；SKU 使用团队内唯一的内部标识，例如 `coco-ios`。
 7. **User Access** 选择 **Limited Access**。不要勾选 NAVA 测试人员；只保留本人及系统不可限制角色，并再次处理第 3 节的全局角色例外。
 8. 点击 **Create**，重新打开 CoCo，核对 App 名、Bundle ID 和所属团队。
 
@@ -96,14 +96,60 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 依据：[添加内部测试人员](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)；[构建的组与单独测试人员](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-testers-to-builds/)；[移出测试组的实际影响](https://developer.apple.com/help/app-store-connect/test-a-beta-version/remove-testers-from-a-group/)。
 
-## 6 在 Mac 上签名归档并上传
+## 6 签名归档并上传
+
+### 6.1 Windows 操作、GitHub 云端 Mac 构建
+
+入口为 [CoCo TestFlight 工作流](https://github.com/ChiZhang-805/CoCo/actions/workflows/ios-testflight.yml)，代码在 `.github/workflows/ios-testflight.yml`、`clients/ios/Archive.sh` 和 `clients/ios/TestFlight.mjs`。使用 Xcode 26.6 / macos-26。`validate` 编译真正的 arm64 设备 Release Archive；`upload` 才会读取签名材料并上传 Internal Only 构建。未签名检查通过不等于签名或 Apple 接收通过。
+
+先在 **CoCo 仓库 → Settings → Environments → testflight** 配置下列 Secrets（不是 NAVA 仓库，也不是公开文件）：
+
+| Secret 名称 | 内容 |
+| --- | --- |
+| `APPLE_DISTRIBUTION_CERTIFICATE_BASE64` | Apple Distribution 的 `.p12` 文件 Base64，必须包含对应私钥 |
+| `APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD` | 该 `.p12` 的导出密码 |
+| `APPLE_PROVISIONING_PROFILE_APP_BASE64` | CoCo 专用 App Store Connect 分发 `.mobileprovision` 的 Base64 |
+| `APP_STORE_CONNECT_KEY_ID` | 新建 CoCo 上传用 Team API Key 的 Key ID |
+| `APP_STORE_CONNECT_ISSUER_ID` | 对应 Issuer ID |
+| `APP_STORE_CONNECT_PRIVATE_KEY` | 对应 `.p8` 文件原文，保留换行 |
+| `COCO_TESTER_EMAIL` | 唯一测试者本人的 App Store Connect / TestFlight 账号邮箱 |
+
+准备顺序：
+
+1. **App Store Connect → 用户和访问 → 集成 → App Store Connect API → Team Keys**，新建 `CoCo TestFlight`，采用满足上传与 TestFlight 查询的 Developer 角色。若尚未启用 API，由账户持有人申请访问。下载 `.p8` 并妥善保管，仅能下载一次；把它和 Key ID / Issuer ID 放入上述 CoCo Secrets，不发到聊天。Team API Key 的角色作用于团队，不能把这个名称当成 Apple 层面的单 App 权限；脚本固定核对 CoCo App ID 和 Bundle ID，不读取或修改 NAVA 测试组。
+2. 准备 Apple Distribution 证书及其私钥。只有 `.cer` 文件不能签名。已有获准用于 CoCo 的可导出证书时可由持有人导出 `.p12`；不要假定能从 NAVA 的 GitHub Secrets 读回私钥，也不要撤销 NAVA 正在使用的证书。
+3. 若需在 Windows 新建证书，可用 Git 自带 OpenSSL，在 `Q:\CodexData\Temp\CoCo-Signing` 生成加密私钥和 CSR（不要放进源码目录）。下列命令由本人在 PowerShell 执行，密码由 OpenSSL 交互输入：
+
+   ```powershell
+   New-Item -ItemType Directory -Force 'Q:\CodexData\Temp\CoCo-Signing' | Out-Null
+   Set-Location 'Q:\CodexData\Temp\CoCo-Signing'
+   & 'C:\Program Files\Git\usr\bin\openssl.exe' req -new -newkey rsa:2048 -keyout CoCo.key -out CoCo.certSigningRequest -subj '/CN=CoCo Distribution'
+   ```
+
+   在 Apple Developer → Certificates → **+ → Apple Distribution** 上传 CSR，下载本次证书并保存为 `CoCo.cer`。如达到证书数量限制，核对已有证书用途，不撤销未知或 NAVA 证书。随后在同一目录转换：
+
+   ```powershell
+   & 'C:\Program Files\Git\usr\bin\openssl.exe' x509 -inform DER -in CoCo.cer -out CoCo.pem
+   & 'C:\Program Files\Git\usr\bin\openssl.exe' pkcs12 -export -inkey CoCo.key -in CoCo.pem -out CoCo.p12
+   ```
+
+4. Apple Developer → Profiles → **+ → Distribution → App Store Connect**，App ID 选择 `com.chizhang.cocobot`，证书选择上一步对应的 Apple Distribution，名称可用 `CoCo App Store`；生成并下载 `.mobileprovision`。不要选择 NAVA、Development 或 Ad Hoc 描述文件。
+5. 将 `.p12` 和 `.mobileprovision` 的 Base64 保存到对应 Secrets；原始文件和私钥妥善保管。可以在本机用 `[Convert]::ToBase64String([IO.File]::ReadAllBytes('实际文件路径')) | Set-Clipboard` 后粘贴进 GitHub Secret；不要把编码结果输出到聊天、日志或仓库。`.p8` 使用原文，不做 Base64。
+6. 按第 5 节检查测试范围。运行工作流时分支选择 **ios/native-liquid-glass**，先用 **validate**。它不需要 Apple 凭据，也不会上传。
+7. 检查通过且第 5 节满足后，手动选择 **upload** 和新的构建号。工作流在打包前及上传前两次读取 CoCo 的全部内部组、App 测试人员与旧构建单独测试人员；发现非本人、外部组、公开链接、身份不匹配、重复构建号或 API 查询失败就停止。零测试者允许上传，后续仍须仅加入本人；自建组保持手动分发。
+8. 上传模式会校验描述文件的 Team、Bundle ID、分发类型和有效期，创建临时钥匙串，生成签名的设备 Release Archive，再用 `testFlightInternalTestingOnly` 上传。结束时清理临时签名材料，不把证书、描述文件、API 私钥或签名归档上传为公开 artifact。
+9. 进入第 7 节，等待 Apple 处理并核对合规信息、Internal Only 标记及所有接收人，再手动分发给本人。工作流成功不代表手机已收到或通过真机验收。
+
+依据：[GitHub macOS 签名配置](https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications)、[Apple API Token](https://developer.apple.com/documentation/appstoreconnectapi/generating-tokens-for-api-requests)、[Apple TestFlight 内部测试](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)。
+
+### 6.2 已有 Mac：Xcode 手动操作
 
 第 5 节未满足时不要执行 Distribute。以下使用 Xcode 图形界面，不需要把任何 Apple 凭据交给聊天或写进仓库。
 
 1. 在 Mac 获取 [CoCo 仓库的 ios/native-liquid-glass 分支](https://github.com/ChiZhang-805/CoCo/tree/ios/native-liquid-glass)，打开 `clients/ios/CoCo.xcodeproj`。原生视觉和交互验证使用 Xcode 26.6；其他 Xcode 版本先确认能构建设定的 iOS SDK。
 2. 在 **Xcode → Settings → Accounts** 添加获准签名上传的开发者账号，由本人或获准员工自行完成登录及双重认证。
 3. 在项目导航中选择工程，进入 **TARGETS → CoCo → Signing & Capabilities**。
-4. 开启 **Automatically manage signing**，Team 选择已核对的团队，Bundle Identifier 填第 4 节最终确认的值。
+4. 开启 **Automatically manage signing**，Team 核对为 `P9N6YYZ7Y9`，Bundle Identifier 为 `com.chizhang.cocobot`。
 5. 在 **General** 核对 Display Name 为 CoCo，Version 按既定版本，Build 使用尚未上传过的构建号。当前源码起点是 `0.1.0 (1)`；如果后台已有该构建号，必须使用新的值，不能照抄 1。
 6. 顶部 Scheme 选 **CoCo**，目标选 **Any iOS Device (arm64)** 或可归档的真实 iPhone 设备目标；不要拿现有模拟器 `.app` 上传。
 7. 检查 **Product → Scheme → Edit Scheme → Archive** 的 Build Configuration 为 **Release**。不要把 `--ui-testing`、`--reset`、`--motion-preview` 等录屏测试参数带入日常测试启动。

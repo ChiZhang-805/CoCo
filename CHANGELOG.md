@@ -88,6 +88,12 @@
 
 ## iOS 客户端
 
+### 2026-12-03 · 未发布 · 进行中
+- 改：工程、UI 测试及模拟器命令同步已注册的 `com.chizhang.cocobot`，设置 Team `P9N6YYZ7Y9`；关联本人创建的 App Store Connect 记录 `6842136608`。
+- 增：`ios-testflight.yml` 与 `Archive.sh` 提供云端设备 Release 检查和手动 Internal Only 上传；签名材料仅从 CoCo 的 testflight 环境读取。
+- 增：上传前两次核对 App 归属、全部组、App 测试者和旧构建单独测试者，非本人、外部组/公开链接、重复构建号或查询失败时停止；补充 Windows 配置步骤。
+- 验：本地八项分发边界测试、脚本语法、工作流 YAML 及 1024px RGB 图标检查通过。云端设备归档待验证；Apple 签名 Secrets 尚未配置，未上传。本人确认其他用户仅访问 NAVA，CoCo 测试组未创建。
+
 ### 2026-12-03 · 未发布 · 已完成
 - 增：`clients/ios/TestFlight.md` 提供员工可逐步执行的 NAVA 权限隔离、CoCo 单人组、签名上传、构建接收人复核和真机验收手册，包含全局角色、无 Mac、缺失合规及误分发处理。
 - 改：原 iOS 说明链接到单一操作手册，区分上传前测试入口检查和上传后构建分发检查；不重复维护两份步骤。
