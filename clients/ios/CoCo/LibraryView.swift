@@ -109,7 +109,7 @@ struct LibraryView: View {
                 Menu("Prompt options", systemImage: "ellipsis") {
                     Button("Edit", systemImage: "pencil") { editingPrompt = prompt }
                     Button("Delete", systemImage: "trash", role: .destructive) { store.deletePrompt(prompt) }
-                }.frame(width: 44, height: 44)
+                }.labelStyle(.iconOnly).frame(width: 44, height: 44)
             }
         }
     }
