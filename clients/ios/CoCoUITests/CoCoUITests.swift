@@ -230,6 +230,12 @@ final class CoCoUITests: XCTestCase {
         let action = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "message-actions-")).firstMatch
         reveal(action, in: scroll, above: app.otherElements["composer"])
         action.tap(); app.buttons["Save message"].tap()
+        // Add real inline follow-ups so the original can scroll beyond the visible reading area.
+        for _ in 0..<3 {
+            reveal(action, in: scroll, above: app.otherElements["composer"])
+            action.tap(); app.buttons["Follow up…"].tap()
+            app.buttons["save-followup"].tap()
+        }
         let original = app.staticTexts["Pick up my milk tea at the Student Center and meet me at the library entrance."]
         for _ in 0..<2 {
             openLibrary(app)
@@ -237,8 +243,12 @@ final class CoCoUITests: XCTestCase {
             XCTAssertTrue(original.waitForExistence(timeout: 5))
             XCTAssertGreaterThanOrEqual(original.frame.minY, scroll.frame.minY)
             XCTAssertLessThan(original.frame.maxY, app.otherElements["composer"].frame.minY)
-            reveal(app.staticTexts["task-identity"], in: scroll)
-            XCTAssertLessThan(original.frame.minY, scroll.frame.minY)
+            let top = app.navigationBars["CoCo"].frame.maxY
+            for _ in 0..<4 {
+                if original.frame.maxY <= top { break }
+                scroll.swipeUp()
+            }
+            XCTAssertLessThanOrEqual(original.frame.maxY, top)
         }
     }
 
