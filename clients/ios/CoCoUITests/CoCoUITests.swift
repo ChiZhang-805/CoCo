@@ -169,7 +169,8 @@ final class CoCoUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["preparing-demo"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["review-order"].exists)
-        XCTAssertGreaterThanOrEqual(app.buttons["stop-preparing"].frame.height, 44)
+        // XCTest may report 43.99999999999997 for a 44pt frame after coordinate conversion.
+        XCTAssertGreaterThanOrEqual(app.buttons["stop-preparing"].frame.height, 44 - 0.01)
         capture("preparing-reduced-motion")
         app.buttons["stop-preparing"].tap()
         XCTAssertTrue(app.staticTexts["Cancelled"].waitForExistence(timeout: 5))
