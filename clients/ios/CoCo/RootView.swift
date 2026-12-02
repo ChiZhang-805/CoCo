@@ -3,11 +3,14 @@ import SwiftUI
 struct RootView: View {
     @Environment(TaskStore.self) private var store
     @Environment(SpeechInput.self) private var speech
+    @Environment(ReadingController.self) private var reading
+    @Environment(NotificationRouter.self) private var notifications
     @Environment(\.scenePhase) private var phase
     @Environment(\.cocoReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sidebarShown = ProcessInfo.processInfo.arguments.contains("--ui-testing") && ProcessInfo.processInfo.arguments.contains("--preview-sidebar")
     @State private var settingsPresented = false
+    @State private var libraryPresented = false
     @State private var devicePresented = false
     @State private var renaming = false
     @State private var deleting = false
@@ -17,7 +20,7 @@ struct RootView: View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 NavigationStack {
-                    AskView(isObscured: sidebarShown || renaming || deleting || settingsPresented || devicePresented)
+                    AskView(isObscured: sidebarShown || renaming || deleting || settingsPresented || devicePresented || libraryPresented)
                         .navigationTitle("CoCo")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
@@ -32,6 +35,13 @@ struct RootView: View {
                                         .disabled(store.currentChat.isEmpty)
                                     Button(store.currentChat.isPinned ? "Unpin Chat" : "Pin Chat", systemImage: "pin") { store.togglePin() }
                                         .disabled(store.currentChat.isEmpty)
+                                    Menu("Project", systemImage: "folder") {
+                                        Button("No project") { store.assignProject(nil) }
+                                        ForEach(store.projects) { project in Button(project.name) { store.assignProject(project.id) } }
+                                    }
+                                    Button(store.currentChat.archivedAt == nil ? "Archive Chat" : "Restore Chat", systemImage: "archivebox") { store.toggleArchive() }.disabled(store.currentChat.isEmpty)
+                                    ShareLink(item: store.exportText) { Label("Export Chat", systemImage: "square.and.arrow.up") }
+                                    Button("Library", systemImage: "books.vertical") { libraryPresented = true }
                                     Divider()
                                     Button("Delete Chat…", systemImage: "trash", role: .destructive) { deleting = true }
                                         .disabled(store.currentChat.isEmpty || store.currentTask != nil)
@@ -60,6 +70,8 @@ struct RootView: View {
                         .accessibilityIdentifier("close-sidebar-backdrop")
                     SidebarView(close: { sidebarShown = false }, openSettings: {
                         sidebarShown = false; settingsPresented = true
+                    }, openLibrary: {
+                        sidebarShown = false; libraryPresented = true
                     }, openDevice: {
                         sidebarShown = false; devicePresented = true
                     })
@@ -77,6 +89,7 @@ struct RootView: View {
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: sidebarShown)
         }
+        .sheet(isPresented: $libraryPresented) { LibraryView() }
         .sheet(isPresented: $settingsPresented) { SettingsView() }
         .sheet(isPresented: $devicePresented) {
             NavigationStack {
@@ -98,9 +111,15 @@ struct RootView: View {
         .task(id: store.activeTask?.id) {
             if let id = store.activeTask?.id { await store.finishPreparation(id: id) }
         }
+        .onChange(of: notifications.pending) { _, value in
+            guard let value else { return }
+            sidebarShown = false; libraryPresented = false; settingsPresented = false; devicePresented = false
+            store.openMessage(chatID: value.chatID, messageID: value.messageID)
+            notifications.pending = nil
+        }
         .task(id: phase) {
             if phase == .active { store.refresh() }
-            else if phase == .background { speech.stop(); store.saveDraft() }
+            else if phase == .background { speech.stop(); reading.stop(); store.stopGeneration(); store.saveDraft() }
         }
     }
 

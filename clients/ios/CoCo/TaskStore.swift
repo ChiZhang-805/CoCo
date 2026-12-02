@@ -8,15 +8,27 @@ final class TaskStore {
         var tasks: [TaskRecord] = []
         var conversations: [Conversation]?
         var selectedChatID: UUID?
+        var projects: [ChatProject]?
+        var prompts: [SavedPrompt]?
+        var followUps: [FollowUp]?
     }
 
     private(set) var tasks: [TaskRecord] = []
     private(set) var conversations: [Conversation] = []
     private(set) var selectedChatID: UUID
+    private(set) var projects: [ChatProject] = []
+    private(set) var prompts: [SavedPrompt] = SavedPrompt.starters
+    private(set) var followUps: [FollowUp] = []
+    var focusMessageID: UUID?
     var errorMessage: String?
     private let preparationInterval: TimeInterval
     private let fileURL: URL
     private var storageReadable = true
+    private var generation: Task<Void, Never>?
+    private(set) var generatingChatID: UUID?
+    private var generatingMessageID: UUID?
+    private var generationToken: UUID?
+    private var lastStreamSave = Date.distantPast
 
     init() {
         let initial = Conversation()
@@ -34,8 +46,17 @@ final class TaskStore {
             if FileManager.default.fileExists(atPath: fileURL.path) {
                 let saved = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: fileURL))
                 tasks = saved.tasks
+                projects = saved.projects ?? []
+                prompts = saved.prompts ?? SavedPrompt.starters
+                followUps = saved.followUps ?? []
                 if let chats = saved.conversations, !chats.isEmpty {
                     conversations = chats
+                    for chatIndex in conversations.indices {
+                        for messageIndex in conversations[chatIndex].messages.indices where conversations[chatIndex].messages[messageIndex].generationState == "streaming" {
+                            conversations[chatIndex].messages[messageIndex].generationState = "stopped"
+                            conversations[chatIndex].messages[messageIndex].failure = "Interrupted when CoCo closed. You can retry."
+                        }
+                    }
                     selectedChatID = chats.first(where: { $0.id == saved.selectedChatID })?.id ?? chats[0].id
                 } else {
                     // Preserve task identities when opening the earlier task-only build.
@@ -78,20 +99,24 @@ final class TaskStore {
     }
     var activeTask: TaskRecord? { tasks.first { $0.status != .cancelled } }
     var currentTask: TaskRecord? { tasks.first { currentChat.taskIDs.contains($0.id) && $0.status != .cancelled } }
-    var canSend: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !currentChat.attachments.isEmpty }
+    var canSend: Bool { generatingChatID == nil && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !currentChat.attachments.isEmpty) }
 
     func saveDraft() { _ = commit(chats: conversations, tasks: tasks, selected: selectedChatID) }
     func useSample() { draft = TaskRecord.sampleInstruction; saveDraft() }
 
     func newChat() {
-        if currentChat.isEmpty { return }
-        let chat = conversations.first(where: \.isEmpty) ?? Conversation()
-        let updated = conversations.contains(where: { $0.id == chat.id }) ? conversations : [chat] + conversations
+        if currentChat.isEmpty && currentChat.archivedAt == nil { return }
+        var chat = conversations.first(where: { $0.isEmpty && $0.archivedAt == nil }) ?? Conversation()
+        chat.projectID = currentChat.projectID
+        var updated = conversations
+        if let index = updated.firstIndex(where: { $0.id == chat.id }) { updated[index] = chat }
+        else { updated.insert(chat, at: 0) }
         _ = commit(chats: updated, tasks: tasks, selected: chat.id)
     }
 
     func selectChat(_ id: UUID) {
         guard conversations.contains(where: { $0.id == id }) else { return }
+        focusMessageID = nil
         _ = commit(chats: conversations, tasks: tasks, selected: id)
     }
 
@@ -116,10 +141,14 @@ final class TaskStore {
             return
         }
         let removed = currentChat
+        if generatingChatID == removed.id { stopGeneration() }
         var updated = conversations.filter { $0.id != selectedChatID }
         if updated.isEmpty { updated = [Conversation()] }
-        guard commit(chats: updated, tasks: tasks.filter { !removed.taskIDs.contains($0.id) }, selected: updated[0].id) else { return }
-        for file in removed.attachments + removed.messages.flatMap(\.attachments) { removeFile(file) }
+        let removedFollowUps = followUps.filter { $0.chatID == removed.id }
+        guard commit(chats: updated, tasks: tasks.filter { !removed.taskIDs.contains($0.id) }, selected: updated[0].id, followUps: followUps.filter { $0.chatID != removed.id }) else { return }
+        for item in removedFollowUps { Task { await ReminderService.shared.cancel(item) } }
+        let retained = Set(updated.flatMap { $0.attachments + $0.messages.flatMap(\.attachments) }.map(\.id))
+        for file in removed.attachments + removed.messages.flatMap(\.attachments) where !retained.contains(file.id) { removeFile(file) }
     }
 
     func addAttachment(_ file: ChatAttachment, to chatID: UUID) {
@@ -141,7 +170,7 @@ final class TaskStore {
         if commit(chats: updated, tasks: tasks, selected: selectedChatID) { removeFile(file) }
     }
 
-    func submit() {
+    func submit(settings: AISettings? = nil) {
         guard canSend, let index = conversations.firstIndex(where: { $0.id == selectedChatID }) else { return }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         var updated = conversations
@@ -164,7 +193,8 @@ final class TaskStore {
             }
         } else {
             reply = ChatMessage(id: UUID(), role: .assistant,
-                                text: "Saved on this iPhone. AI replies and file analysis aren’t connected in this demo.", createdAt: .now)
+                                text: settings?.isReady == true ? "" : "Saved on this iPhone. Connect a model in Settings → AI connection for AI replies. You can also save a follow-up or extract text from an attachment.", createdAt: .now,
+                                source: settings?.isReady == true ? "ai" : "local", generationState: settings?.isReady == true ? "streaming" : nil, model: settings?.isReady == true ? settings?.configuration.model : nil)
         }
         if chat.title == "New chat" { chat.title = text.isEmpty ? "Attachments" : String(text.prefix(48)) }
         chat.messages.append(reply)
@@ -172,7 +202,9 @@ final class TaskStore {
         chat.attachments = []
         chat.updatedAt = .now
         updated[index] = chat
-        _ = commit(chats: updated, tasks: records, selected: selectedChatID)
+        if commit(chats: updated, tasks: records, selected: selectedChatID), reply.source == "ai", let settings {
+            startGeneration(chatID: chat.id, messageID: reply.id, settings: settings)
+        }
     }
 
     func finishPreparation(id: UUID) async {
@@ -215,22 +247,217 @@ final class TaskStore {
         _ = commit(chats: conversations, tasks: updated, selected: selectedChatID)
     }
 
-    private func commit(chats: [Conversation], tasks records: [TaskRecord], selected: UUID) -> Bool {
+    private func commit(chats: [Conversation], tasks records: [TaskRecord], selected: UUID, projects newProjects: [ChatProject]? = nil, prompts newPrompts: [SavedPrompt]? = nil, followUps newFollowUps: [FollowUp]? = nil) -> Bool {
         guard storageReadable else {
             errorMessage = "Saved chats are unavailable. Reopen CoCo to try again."
             return false
         }
         do {
-            let saved = SavedState(tasks: records, conversations: chats, selectedChatID: selected)
+            let saved = SavedState(tasks: records, conversations: chats, selectedChatID: selected, projects: newProjects ?? projects, prompts: newPrompts ?? prompts, followUps: newFollowUps ?? followUps)
             try JSONEncoder().encode(saved).write(to: fileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
             conversations = chats
             tasks = records
             selectedChatID = selected
+            projects = saved.projects ?? []
+            prompts = saved.prompts ?? []
+            followUps = saved.followUps ?? []
             return true
         } catch {
             errorMessage = "Your changes could not be saved. Check available storage and try again."
             return false
         }
+    }
+
+    func toggleSaved(_ messageID: UUID) {
+        guard let index = conversations.firstIndex(where: { $0.id == selectedChatID }),
+              let position = conversations[index].messages.firstIndex(where: { $0.id == messageID }) else { return }
+        var updated = conversations
+        updated[index].messages[position].isSaved = !(updated[index].messages[position].isSaved ?? false)
+        _ = commit(chats: updated, tasks: tasks, selected: selectedChatID)
+    }
+
+    func openMessage(chatID: UUID, messageID: UUID?) {
+        selectChat(chatID)
+        focusMessageID = messageID
+    }
+
+    func branch(at messageID: UUID) {
+        guard let end = currentChat.messages.firstIndex(where: { $0.id == messageID }) else { return }
+        var chat = Conversation()
+        chat.title = String((currentChat.title + " · branch").prefix(100))
+        chat.projectID = currentChat.projectID
+        chat.messages = currentChat.messages[...end].map { item in
+            // A branch references the text and files, never a second live task or generation.
+            ChatMessage(id: UUID(), role: item.role, text: item.text, createdAt: item.createdAt,
+                        isSaved: false, source: item.source, model: item.model, attachments: item.attachments)
+        }
+        _ = commit(chats: [chat] + conversations, tasks: tasks, selected: chat.id)
+    }
+
+    func toggleArchive() {
+        guard let index = conversations.firstIndex(where: { $0.id == selectedChatID }) else { return }
+        var updated = conversations
+        updated[index].archivedAt = updated[index].archivedAt == nil ? .now : nil
+        _ = commit(chats: updated, tasks: tasks, selected: selectedChatID)
+    }
+
+    func assignProject(_ id: UUID?) {
+        guard id == nil || projects.contains(where: { $0.id == id }),
+              let index = conversations.firstIndex(where: { $0.id == selectedChatID }) else { return }
+        var updated = conversations
+        updated[index].projectID = id
+        _ = commit(chats: updated, tasks: tasks, selected: selectedChatID)
+    }
+
+    func saveProject(_ project: ChatProject) {
+        var updated = projects
+        if let index = updated.firstIndex(where: { $0.id == project.id }) { updated[index] = project }
+        else { updated.append(project) }
+        _ = commit(chats: conversations, tasks: tasks, selected: selectedChatID, projects: updated)
+    }
+
+    func deleteProject(_ project: ChatProject) {
+        var updated = conversations
+        for index in updated.indices where updated[index].projectID == project.id { updated[index].projectID = nil }
+        _ = commit(chats: updated, tasks: tasks, selected: selectedChatID, projects: projects.filter { $0.id != project.id })
+    }
+
+    func savePrompt(_ prompt: SavedPrompt) {
+        var updated = prompts
+        if let index = updated.firstIndex(where: { $0.id == prompt.id }) { updated[index] = prompt }
+        else { updated.append(prompt) }
+        _ = commit(chats: conversations, tasks: tasks, selected: selectedChatID, prompts: updated)
+    }
+
+    func deletePrompt(_ prompt: SavedPrompt) {
+        _ = commit(chats: conversations, tasks: tasks, selected: selectedChatID, prompts: prompts.filter { $0.id != prompt.id })
+    }
+
+    func insertText(_ text: String, into chatID: UUID? = nil) {
+        let id = chatID ?? selectedChatID
+        guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
+        var updated = conversations
+        updated[index].draft += (updated[index].draft.isEmpty ? "" : "\n\n") + text
+        _ = commit(chats: updated, tasks: tasks, selected: selectedChatID)
+    }
+
+    func addFollowUp(title: String, messageID: UUID?, dueDate: Date?) async -> Bool {
+        let chatID = selectedChatID
+        var item = FollowUp(chatID: chatID, messageID: messageID, title: title, dueDate: dueDate)
+        if dueDate != nil {
+            do { try await ReminderService.shared.schedule(item); item.reminderScheduled = true }
+            catch { errorMessage = error.localizedDescription; return false }
+        }
+        guard conversations.contains(where: { $0.id == chatID }),
+              commit(chats: conversations, tasks: tasks, selected: selectedChatID, followUps: [item] + followUps) else {
+            await ReminderService.shared.cancel(item)
+            return false
+        }
+        return true
+    }
+
+    func toggleFollowUp(_ item: FollowUp) {
+        var updated = followUps
+        guard let index = updated.firstIndex(where: { $0.id == item.id }) else { return }
+        updated[index].completedAt = item.completedAt == nil ? .now : nil
+        updated[index].reminderScheduled = false
+        if commit(chats: conversations, tasks: tasks, selected: selectedChatID, followUps: updated) {
+            Task { await ReminderService.shared.cancel(item) }
+        }
+    }
+
+    func deleteFollowUp(_ item: FollowUp) {
+        if commit(chats: conversations, tasks: tasks, selected: selectedChatID, followUps: followUps.filter { $0.id != item.id }) {
+            Task { await ReminderService.shared.cancel(item) }
+        }
+    }
+
+    var exportText: String {
+        "# \(currentChat.title)\n\n" + currentChat.messages.map { message in
+            "\(message.role == .user ? "You" : "CoCo"):\n\(message.text)" +
+            (message.attachments.isEmpty ? "" : "\nFiles (local): " + message.attachments.map(\.name).joined(separator: ", "))
+        }.joined(separator: "\n\n")
+    }
+
+    func retryReply(_ message: ChatMessage, settings: AISettings) {
+        guard generatingChatID == nil, settings.isReady, currentChat.messages.last?.id == message.id,
+              message.source == "ai" else { return }
+        var updated = conversations
+        guard let index = updated.firstIndex(where: { $0.id == selectedChatID }) else { return }
+        let reply = ChatMessage(id: UUID(), role: .assistant, text: "", createdAt: .now,
+                                source: "ai", generationState: "streaming", model: settings.configuration.model)
+        updated[index].messages.append(reply)
+        if commit(chats: updated, tasks: tasks, selected: selectedChatID) { startGeneration(chatID: selectedChatID, messageID: reply.id, settings: settings) }
+    }
+
+    func stopGeneration() {
+        generation?.cancel()
+        if let chatID = generatingChatID, let messageID = generatingMessageID {
+            updateReply(chatID: chatID, messageID: messageID, state: "stopped", failure: "Stopped. You can retry.")
+        }
+        generationToken = nil; generation = nil; generatingChatID = nil; generatingMessageID = nil
+    }
+
+    private func startGeneration(chatID: UUID, messageID: UUID, settings: AISettings) {
+        let config = settings.configuration
+        let token = UUID()
+        generationToken = token; generatingChatID = chatID; generatingMessageID = messageID
+        lastStreamSave = .distantPast
+        generation = Task {
+            do {
+                let key = try settings.key()
+                let messages = try requestMessages(chatID: chatID, configuration: config)
+                try await AIClient.shared.stream(configuration: config, key: key, messages: messages) { [weak self] text in
+                    guard let self, self.generationToken == token else { return }
+                    self.appendReply(text, chatID: chatID, messageID: messageID)
+                }
+                guard generationToken == token else { return }
+                updateReply(chatID: chatID, messageID: messageID, state: "complete", failure: nil)
+            } catch {
+                guard generationToken == token else { return }
+                let cancelled = Task.isCancelled
+                updateReply(chatID: chatID, messageID: messageID, state: cancelled ? "stopped" : "failed",
+                            failure: cancelled ? "Stopped. You can retry." : error.localizedDescription)
+            }
+            if generationToken == token { generation = nil; generatingChatID = nil; generatingMessageID = nil; generationToken = nil }
+        }
+    }
+
+    private func requestMessages(chatID: UUID, configuration: AIConfiguration) throws -> [AIRequestMessage] {
+        guard let chat = conversations.first(where: { $0.id == chatID }) else { throw AIError.interrupted }
+        let project = projects.first { $0.id == chat.projectID }?.instructions ?? ""
+        let system = "You are CoCo, a helpful assistant. Be \(configuration.responseStyle.lowercased()). You have no tools to execute tasks, order items, access files or browse the web. Never claim an action was completed. Offer clear next steps. Attached files stay local unless their extracted text appears in a message.\nPersonal instructions:\n\(configuration.instructions)\nProject instructions:\n\(project)"
+        guard system.count < 12_000 else { throw AIError.tooLong }
+        // Retry uses the same user turn; it does not feed the previous failed answer back as context.
+        guard let end = chat.messages.lastIndex(where: { $0.role == .user }) else { throw AIError.empty }
+        let eligible = chat.messages[...end].filter { !$0.text.isEmpty && !["failed", "stopped", "streaming"].contains($0.generationState ?? "") }
+        guard (eligible.last?.text.count ?? 0) <= 30_000 else { throw AIError.tooLong }
+        var budget = 36_000 - system.count
+        guard (eligible.last?.text.count ?? 0) <= budget else { throw AIError.tooLong }
+        var history: [AIRequestMessage] = []
+        for item in eligible.reversed().prefix(40) {
+            guard item.text.count <= budget else { break }
+            history.append(AIRequestMessage(role: item.role == .user ? "user" : "assistant", content: item.text))
+            budget -= item.text.count
+        }
+        return [AIRequestMessage(role: "system", content: system)] + history.reversed()
+    }
+
+    private func appendReply(_ text: String, chatID: UUID, messageID: UUID) {
+        guard let index = conversations.firstIndex(where: { $0.id == chatID }),
+              let position = conversations[index].messages.firstIndex(where: { $0.id == messageID }) else { return }
+        conversations[index].messages[position].text += text
+        if Date.now.timeIntervalSince(lastStreamSave) > 0.5 { saveDraft(); lastStreamSave = .now }
+    }
+
+    private func updateReply(chatID: UUID, messageID: UUID, state: String, failure: String?) {
+        guard let index = conversations.firstIndex(where: { $0.id == chatID }),
+              let position = conversations[index].messages.firstIndex(where: { $0.id == messageID }) else { return }
+        var updated = conversations
+        updated[index].messages[position].generationState = state
+        updated[index].messages[position].failure = failure
+        updated[index].updatedAt = .now
+        _ = commit(chats: updated, tasks: tasks, selected: selectedChatID)
     }
 
     private func removeFile(_ file: ChatAttachment) {

@@ -39,6 +39,7 @@ struct AskView: View {
             .onChange(of: store.currentChat.messages.count) { _, _ in
                 if let last = store.currentChat.messages.last { proxy.scrollTo(last.id, anchor: .top) }
             }
+            .onChange(of: store.focusMessageID) { _, id in if let id { proxy.scrollTo(id, anchor: .top) } }
             .onChange(of: store.selectedChatID) { _, _ in proxy.scrollTo("chat-bottom", anchor: .bottom) }
         }
     }

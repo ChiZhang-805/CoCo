@@ -6,6 +6,8 @@ struct Conversation: Codable, Identifiable, Equatable {
     var createdAt = Date.now
     var updatedAt = Date.now
     var isPinned = false
+    var projectID: UUID?
+    var archivedAt: Date?
     var draft = ""
     var attachments: [ChatAttachment] = []
     var messages: [ChatMessage] = []

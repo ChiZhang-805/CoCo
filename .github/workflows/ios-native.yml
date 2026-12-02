@@ -49,6 +49,14 @@ jobs:
           sudo xcode-select --switch /Applications/Xcode_26.6.app/Contents/Developer
           xcodebuild -version
           uname -m
+      - name: Check streaming and saved-message compatibility
+        run: |
+          mkdir -p clients/ios/Build
+          swiftc -swift-version 6 -target "$(uname -m)-apple-macos26.0" \
+            clients/ios/CoCo/AIStream.swift clients/ios/CoCo/AIConfiguration.swift \
+            clients/ios/CoCo/ChatMessage.swift clients/ios/CoCo/ChatAttachment.swift \
+            clients/ios/Tests/StreamChecks.swift -o clients/ios/Build/StreamChecks
+          clients/ios/Build/StreamChecks
       - name: Compile app and UI tests
         timeout-minutes: 12
         run: |

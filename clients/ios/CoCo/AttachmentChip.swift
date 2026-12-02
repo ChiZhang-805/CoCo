@@ -2,6 +2,8 @@ import SwiftUI
 import QuickLook
 
 struct AttachmentChip: View {
+    @Environment(TaskStore.self) private var store
+    @State private var extractionChatID: UUID?
     let file: ChatAttachment
     var remove: (() -> Void)?
     @State private var previewURL: URL?
@@ -33,5 +35,9 @@ struct AttachmentChip: View {
         }
         .background(Color("Background"), in: .rect(cornerRadius: 14))
         .quickLookPreview($previewURL)
+        .contextMenu { Button("Extract text", systemImage: "text.viewfinder") { extractionChatID = store.selectedChatID } }
+        .sheet(isPresented: Binding(get: { extractionChatID != nil }, set: { if !$0 { extractionChatID = nil } })) {
+            if let chatID = extractionChatID { ExtractedTextView(file: file, chatID: chatID) }
+        }
     }
 }

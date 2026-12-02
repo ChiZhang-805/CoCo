@@ -6,13 +6,16 @@ struct SidebarView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
     @State private var tasksOnly = false
+    @State private var archivedOnly = false
+    @State private var projectID: UUID?
     let close: () -> Void
     let openSettings: () -> Void
+    let openLibrary: () -> Void
     let openDevice: () -> Void
 
     private var chats: [Conversation] {
         store.conversations.filter { chat in
-            !chat.isEmpty && (!tasksOnly || !chat.taskIDs.isEmpty) && (query.isEmpty ||
+            !chat.isEmpty && ((chat.archivedAt != nil) == archivedOnly) && (projectID == nil || chat.projectID == projectID) && (!tasksOnly || !chat.taskIDs.isEmpty) && (query.isEmpty ||
                 chat.title.localizedStandardContains(query) || chat.draft.localizedStandardContains(query) || chat.attachments.contains { $0.name.localizedStandardContains(query) } || chat.messages.contains { $0.text.localizedStandardContains(query) || $0.attachments.contains { $0.name.localizedStandardContains(query) } })
         }.sorted { $0.updatedAt > $1.updatedAt }
     }
@@ -52,6 +55,18 @@ struct SidebarView: View {
             .padding(.leading, 28)
             .padding(.trailing, 18)
             .padding(.top, 8)
+            Menu {
+                Button(archivedOnly ? "Show active chats" : "Show archived chats", systemImage: "archivebox") { archivedOnly.toggle() }
+                Divider()
+                Button("All projects") { projectID = nil }
+                ForEach(store.projects) { project in Button(project.name) { projectID = project.id } }
+            } label: {
+                HStack {
+                    Text(archivedOnly ? "Archived" : (store.projects.first { $0.id == projectID }?.name ?? "All projects"))
+                    Image(systemName: "chevron.down")
+                    Spacer()
+                }.font(.caption).foregroundStyle(Color("SecondaryText")).frame(minHeight: 44).padding(.horizontal, 28)
+            }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
                     historySection("Pinned", chats: visible.filter(\.isPinned))
@@ -184,6 +199,8 @@ struct SidebarView: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
             Divider()
+            Button("Library", systemImage: "books.vertical", action: openLibrary)
+                .font(.callout).frame(minHeight: 44).accessibilityIdentifier("open-library")
             HStack(spacing: 8) {
                 Button(action: openDevice) {
                     HStack(spacing: 12) {

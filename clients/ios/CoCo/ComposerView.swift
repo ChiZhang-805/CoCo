@@ -5,6 +5,7 @@ import UIKit
 
 struct ComposerView: View {
     @Environment(TaskStore.self) private var store
+    @Environment(AISettings.self) private var ai
     @Environment(SpeechInput.self) private var speech
     @Environment(\.cocoReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -17,6 +18,7 @@ struct ComposerView: View {
     @State private var photosPresented = false
     @State private var photo: PhotosPickerItem?
     @State private var importing = false
+    @State private var promptsPresented = false
     @State private var importIssue: String?
     let isObscured: Bool
 
@@ -77,26 +79,27 @@ struct ComposerView: View {
                     .buttonStyle(.plain)
                     .disabled(speech.isRequesting || importing)
                     .accessibilityIdentifier("microphone")
-                    Button(action: submit) {
-                        Label("Send message", systemImage: "arrow.up")
+                    Button(action: { if store.generatingChatID == store.selectedChatID { store.stopGeneration() } else { submit() } }) {
+                        Label(store.generatingChatID == store.selectedChatID ? "Stop reply" : "Send message", systemImage: store.generatingChatID == store.selectedChatID ? "stop.fill" : "arrow.up")
                             .labelStyle(.iconOnly).font(.system(size: 18, weight: .semibold)).frame(width: 30, height: 30)
                     }
                     .buttonStyle(.glassProminent).buttonBorderShape(.circle)
                     .frame(minWidth: 44, minHeight: 44)
                     .tint(Color("PrimaryFill")).foregroundStyle(Color("PrimaryText"))
-                    .disabled(!store.canSend || speech.isRequesting || importing)
+                    .disabled((!store.canSend && store.generatingChatID != store.selectedChatID) || speech.isRequesting || importing)
                     .accessibilityIdentifier("submit-task")
                 }
                 .font(.body)
             }
             .padding(10)
             .background(Color("Surface"), in: .rect(cornerRadius: 26))
-            Text(store.currentChat.attachments.isEmpty ? "Demo · On this iPhone" : "\(store.currentChat.attachments.count)/4 files · Not uploaded")
+            Text(store.currentChat.attachments.isEmpty ? (ai.isReady ? "AI · Recent context only · Check important details" : "On this iPhone · AI not connected") : "\(store.currentChat.attachments.count)/4 files · Extract text to send")
                 .font(.caption2).foregroundStyle(Color("SecondaryText"))
                 .frame(maxWidth: .infinity)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("composer")
+        .sheet(isPresented: $promptsPresented) { LibraryView(initialSection: "Prompts") }
         .photosPicker(isPresented: $photosPresented, selection: $photo, matching: .images)
         .fileImporter(isPresented: $filesPresented, allowedContentTypes: [.pdf, .plainText, .image]) { result in
             let chatID = store.selectedChatID
@@ -138,6 +141,7 @@ struct ComposerView: View {
             Button("Photos", systemImage: "photo") { focused = false; photosPresented = true }
             Button("Choose File…", systemImage: "folder") { focused = false; filesPresented = true }
             Divider()
+            Button("Prompt shortcuts", systemImage: "text.bubble") { focused = false; promptsPresented = true }
             Button("Demo Receipt", systemImage: "doc.text") { addDemoReceipt() }
         } label: {
             Label("Add attachment", systemImage: "plus").labelStyle(.iconOnly).font(.system(size: 20)).frame(width: 44, height: 44)
@@ -181,5 +185,5 @@ struct ComposerView: View {
         }
     }
 
-    private func submit() { speech.stop(); focused = false; store.submit() }
+    private func submit() { speech.stop(); focused = false; store.submit(settings: ai) }
 }
