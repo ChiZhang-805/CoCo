@@ -20,22 +20,26 @@ struct SidebarView: View {
     var body: some View {
         let visible = chats
         let unpinned = visible.filter { !$0.isPinned }
+        let headingLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout())
         VStack(spacing: 0) {
             header
             search
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
-            HStack {
+            headingLayout {
                 Text(tasksOnly ? "Task chats" : "Chats")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color("SecondaryText"))
                     .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 Button {
                     tasksOnly.toggle()
                 } label: {
                     Label(tasksOnly ? "All chats" : "Tasks", systemImage: tasksOnly ? "bubble.left.and.bubble.right" : "checklist")
                         .font(.footnote.weight(.medium))
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 10)
                         .frame(minHeight: 44)
                         .contentShape(.rect)
@@ -44,6 +48,7 @@ struct SidebarView: View {
                 .foregroundStyle(Color("AccentColor"))
                 .accessibilityIdentifier("filter-tasks")
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 28)
             .padding(.trailing, 18)
             .padding(.top, 8)

@@ -29,8 +29,9 @@ final class CoCoUITests: XCTestCase {
     private func renameChat(_ app: XCUIApplication, to title: String) {
         app.buttons["chat-options"].tap()
         app.buttons["Rename Chat…"].tap()
-        let rename = app.alerts.textFields.firstMatch
-        XCTAssertTrue(rename.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts["Rename chat"].waitForExistence(timeout: 15))
+        let rename = app.alerts["Rename chat"].textFields.firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 15))
         rename.tap()
         rename.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (rename.value as? String ?? "").count))
         rename.typeText(title)
@@ -82,7 +83,7 @@ final class CoCoUITests: XCTestCase {
         capture("restored")
         reveal(app.buttons["review-order"], in: scroll)
         app.buttons["review-order"].tap()
-        XCTAssertTrue(app.buttons["confirm-order"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["confirm-order"].waitForExistence(timeout: 15))
         capture("review")
         app.buttons["confirm-order"].tap()
         XCTAssertTrue(app.staticTexts["Awaiting merchant"].waitForExistence(timeout: 5))

@@ -17,7 +17,7 @@ struct RootView: View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 NavigationStack {
-                    AskView(isObscured: sidebarShown)
+                    AskView(isObscured: sidebarShown || renaming || deleting || settingsPresented || devicePresented)
                         .navigationTitle("CoCo")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
