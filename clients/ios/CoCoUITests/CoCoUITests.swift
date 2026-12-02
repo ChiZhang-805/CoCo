@@ -118,6 +118,7 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue((field(restored).value as? String ?? "").contains("Student Center"))
         restoredPreview.tap()
         XCTAssertTrue(restored.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].waitForExistence(timeout: 30))
+        XCTAssertTrue(restored.textViews["CoCo — DEMO RECEIPT"].waitForExistence(timeout: 30))
         capture("attachment-preview")
         restored.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].tap()
         restored.buttons["submit-task"].tap()
