@@ -20,6 +20,7 @@ final class TaskStore {
     private(set) var prompts: [SavedPrompt] = SavedPrompt.starters
     private(set) var followUps: [FollowUp] = []
     var focusMessageID: UUID?
+    private(set) var focusRequestID = UUID()
     var errorMessage: String?
     private let preparationInterval: TimeInterval
     private let fileURL: URL
@@ -283,6 +284,7 @@ final class TaskStore {
     func openMessage(chatID: UUID, messageID: UUID?) {
         selectChat(chatID)
         focusMessageID = messageID
+        focusRequestID = UUID()
     }
 
     func branch(at messageID: UUID) {
