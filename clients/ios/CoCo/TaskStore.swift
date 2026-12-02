@@ -220,7 +220,9 @@ final class TaskStore {
     }
 
     private func removeFile(_ file: ChatAttachment) {
-        do { try FileManager.default.removeItem(at: file.url) }
+        // New attachments keep their display name inside a UUID folder; older flat files still work.
+        let target = file.storedName.hasPrefix(file.id.uuidString + "/") ? file.url.deletingLastPathComponent() : file.url
+        do { try FileManager.default.removeItem(at: target) }
         catch { errorMessage = "The chat was updated, but a local attachment could not be removed." }
     }
 }

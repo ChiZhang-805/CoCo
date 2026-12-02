@@ -55,6 +55,7 @@ final class CoCoUITests: XCTestCase {
         capture("keyboard")
         app.buttons["submit-task"].tap()
         XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(app.buttons["review-order"].frame.height, 44)
         capture("task-ready")
         app.buttons["chat-options"].tap()
         XCTAssertTrue(app.buttons["Rename Chat…"].waitForExistence(timeout: 5))
@@ -63,9 +64,11 @@ final class CoCoUITests: XCTestCase {
         app.buttons["open-sidebar"].tap()
         XCTAssertTrue(app.textFields["search-chats"].waitForExistence(timeout: 5))
         capture("sidebar")
+        XCTAssertGreaterThanOrEqual(app.buttons["Close sidebar"].frame.height, 44)
         app.buttons["Close sidebar"].tap()
         let scroll = app.scrollViews["chat-scroll"]
         reveal(app.buttons["Task details"], in: scroll)
+        XCTAssertGreaterThanOrEqual(app.buttons["Task details"].frame.height, 44)
         app.buttons["Task details"].tap()
         reveal(app.staticTexts["task-identity"], in: scroll)
         let identity = app.staticTexts["task-identity"].label
@@ -99,7 +102,7 @@ final class CoCoUITests: XCTestCase {
         app.buttons["add-attachment"].tap()
         capture("attachment-menu")
         app.buttons["Choose File…"].tap()
-// The system document provider starts in a separate process on a cold simulator.
+        // The system document provider starts in a separate process on a cold simulator.
         XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 60))
         capture("file-picker")
         app.buttons["Cancel"].tap()
@@ -114,9 +117,9 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(restoredPreview.waitForExistence(timeout: 10))
         XCTAssertTrue((field(restored).value as? String ?? "").contains("Student Center"))
         restoredPreview.tap()
-        XCTAssertTrue(restored.buttons["Done"].waitForExistence(timeout: 30))
+        XCTAssertTrue(restored.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].waitForExistence(timeout: 30))
         capture("attachment-preview")
-        restored.buttons["Done"].tap()
+        restored.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].tap()
         restored.buttons["submit-task"].tap()
         XCTAssertTrue(restored.buttons["review-order"].waitForExistence(timeout: 10))
         // Open the drawer using the left-edge gesture, not the toolbar shortcut.

@@ -21,19 +21,24 @@ struct SidebarView: View {
             HStack {
                 Text("CoCo").font(.system(.title2, design: .rounded, weight: .bold))
                 Spacer()
-                Button("Close sidebar", systemImage: "xmark", action: close)
-                    .labelStyle(.iconOnly).frame(width: 44, height: 44).buttonStyle(.glass).buttonBorderShape(.circle)
+                Button(action: close) {
+                    Label("Close sidebar", systemImage: "xmark")
+                        .labelStyle(.iconOnly).font(.system(size: 16, weight: .semibold)).frame(width: 30, height: 30)
+                }
+                .buttonStyle(.glass).buttonBorderShape(.circle)
             }
             .padding(.horizontal, 20)
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").accessibilityHidden(true)
-                TextField("Search chats", text: $query).font(.callout).accessibilityIdentifier("search-chats")
+                TextField("Search chats", text: $query).font(.callout).frame(minHeight: 44).accessibilityIdentifier("search-chats")
                 if !query.isEmpty {
-                    Button("Clear search", systemImage: "xmark.circle.fill") { query = "" }.labelStyle(.iconOnly)
+                    Button { query = "" } label: {
+                        Label("Clear search", systemImage: "xmark.circle.fill").labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    }
                 }
             }
             .foregroundStyle(Color("SecondaryText"))
-            .padding(12).background(Color("Surface"), in: .rect(cornerRadius: 14))
+            .padding(.horizontal, 12).background(Color("Surface"), in: .rect(cornerRadius: 14))
             .padding(.horizontal, 16)
             List {
                 Section {

@@ -13,15 +13,15 @@ struct TaskCardView: View {
                 Image(systemName: "cup.and.saucer.fill").foregroundStyle(Color("AccentColor")).accessibilityHidden(true)
                 Text(task.title).font(.headline)
                 Spacer(minLength: 4)
-                Menu("Task actions", systemImage: "ellipsis") {
+                Menu {
                     Button("Refresh", systemImage: "arrow.clockwise", action: store.refresh)
                     if task.status != .cancelled {
                         Button("Cancel Demo…", systemImage: "xmark", role: .destructive) { cancelling = true }
                     }
+                } label: {
+                    Label("Task actions", systemImage: "ellipsis").labelStyle(.iconOnly).frame(width: 44, height: 44)
                 }
-                .labelStyle(.iconOnly)
                 .accessibilityIdentifier("task-actions")
-                .frame(minWidth: 44, minHeight: 44)
                 .padding(.top, -12).padding(.trailing, -8)
             }
             Text(task.status.title).font(.subheadline.weight(.semibold))
@@ -38,18 +38,20 @@ struct TaskCardView: View {
                 }
             }
             if task.status == .awaitingApproval {
-                Button("Review order") { reviewing = true }
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .buttonStyle(.glassProminent)
-                    .tint(Color("PrimaryFill")).foregroundStyle(Color("PrimaryText"))
-                    .accessibilityIdentifier("review-order")
+                Button { reviewing = true } label: {
+                    Text("Review order").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 30)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(Color("PrimaryFill")).foregroundStyle(Color("PrimaryText"))
+                .accessibilityIdentifier("review-order")
             }
-            DisclosureGroup("Task details") {
+            DisclosureGroup {
                 Text("Simulation · \(task.id.uuidString)")
                     .font(.caption.monospaced()).textSelection(.enabled)
                     .accessibilityIdentifier("task-identity")
                     .padding(.top, 8)
+            } label: {
+                Text("Task details").frame(minHeight: 44)
             }
             .font(.caption).foregroundStyle(Color("SecondaryText"))
         }

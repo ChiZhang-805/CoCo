@@ -28,8 +28,9 @@ actor AttachmentStorage {
     func save(_ data: Data, name: String, type: UTType) throws -> ChatAttachment {
         guard data.count <= Self.limit else { throw ImportError.tooLarge }
         let id = UUID()
-        let filename = id.uuidString + "." + (type.preferredFilenameExtension ?? "data")
-        try FileManager.default.createDirectory(at: ChatAttachment.directory, withIntermediateDirectories: true)
+        let folder = ChatAttachment.directory.appending(path: id.uuidString, directoryHint: .isDirectory)
+        let filename = id.uuidString + "/" + URL(fileURLWithPath: name).lastPathComponent
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try data.write(to: ChatAttachment.directory.appending(path: filename), options: [.atomic, .completeFileProtectionUnlessOpen])
         return ChatAttachment(id: id, name: name, storedName: filename, byteCount: data.count, contentType: type.identifier)
     }

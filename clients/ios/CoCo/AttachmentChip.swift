@@ -19,12 +19,16 @@ struct AttachmentChip: View {
                     }
                 }
                 .padding(.leading, 12).padding(.vertical, 8)
+                .frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Preview \(file.name), \(file.sizeLabel)")
             if let remove {
-                Button("Remove \(file.name)", systemImage: "xmark", action: remove)
-                    .labelStyle(.iconOnly).font(.caption).frame(width: 44, height: 44)
+                Button(action: remove) {
+                    Label("Remove \(file.name)", systemImage: "xmark")
+                        .labelStyle(.iconOnly).font(.caption).frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
             } else { Spacer(minLength: 12) }
         }
         .background(Color("Background"), in: .rect(cornerRadius: 14))
