@@ -83,7 +83,7 @@ assert p['UIDeviceFamily'] == [1], 'Unexpected device family'
 assert p.get('CFBundleIcons', {}).get('CFBundlePrimaryIcon'), 'Missing compiled App icon'
 print(f"Device Release archive verified: {p['CFBundleIdentifier']} {p['CFBundleShortVersionString']} ({p['CFBundleVersion']})")
 PY
-lipo -verify_arch arm64 "$APP/CoCo"
+lipo "$APP/CoCo" -verify_arch arm64
 
 if [[ "$MODE" = validate ]]; then
   echo 'Unsigned device Release archive passed. Signing and Apple upload validation have NOT run.'
