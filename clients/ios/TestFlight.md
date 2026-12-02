@@ -100,7 +100,7 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 ### 6.1 Windows 操作、GitHub 云端 Mac 构建
 
-入口为 [CoCo TestFlight 工作流](https://github.com/ChiZhang-805/CoCo/actions/workflows/ios-testflight.yml)，代码在 `.github/workflows/ios-testflight.yml`、`clients/ios/Archive.sh` 和 `clients/ios/TestFlight.mjs`。使用 Xcode 26.6 / macos-26。`validate` 编译真正的 arm64 设备 Release Archive；`upload` 才会读取签名材料并上传 Internal Only 构建。未签名检查通过不等于签名或 Apple 接收通过。
+入口为现有 [CoCo native iOS 工作流](https://github.com/ChiZhang-805/CoCo/actions/workflows/ios-native.yml)，它调用 TestFlight 子工作流；代码在 `.github/workflows/ios-testflight.yml`、`clients/ios/Archive.sh` 和 `clients/ios/TestFlight.mjs`。使用 Xcode 26.6 / macos-26。主入口 `validation=release`（子工作流 `mode=validate`）编译真正的 arm64 设备 Release Archive；`validation=upload` 才会读取签名材料并上传 Internal Only 构建。未签名检查通过不等于签名或 Apple 接收通过。
 
 先在 **CoCo 仓库 → Settings → Environments → testflight** 配置下列 Secrets（不是 NAVA 仓库，也不是公开文件）：
 
@@ -135,8 +135,8 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 4. Apple Developer → Profiles → **+ → Distribution → App Store Connect**，App ID 选择 `com.chizhang.cocobot`，证书选择上一步对应的 Apple Distribution，名称可用 `CoCo App Store`；生成并下载 `.mobileprovision`。不要选择 NAVA、Development 或 Ad Hoc 描述文件。
 5. 将 `.p12` 和 `.mobileprovision` 的 Base64 保存到对应 Secrets；原始文件和私钥妥善保管。可以在本机用 `[Convert]::ToBase64String([IO.File]::ReadAllBytes('实际文件路径')) | Set-Clipboard` 后粘贴进 GitHub Secret；不要把编码结果输出到聊天、日志或仓库。`.p8` 使用原文，不做 Base64。
-6. 按第 5 节检查测试范围。运行工作流时分支选择 **ios/native-liquid-glass**，先用 **validate**。它不需要 Apple 凭据，也不会上传。
-7. 检查通过且第 5 节满足后，手动选择 **upload** 和新的构建号。工作流在打包前及上传前两次读取 CoCo 的全部内部组、App 测试人员与旧构建单独测试人员；发现非本人、外部组、公开链接、身份不匹配、重复构建号或 API 查询失败就停止。零测试者允许上传，后续仍须仅加入本人；自建组保持手动分发。
+6. 按第 5 节检查测试范围。运行工作流时分支选择 **ios/native-liquid-glass**，选择 **validation = release**。它不需要 Apple 凭据，也不会上传。
+7. 检查通过且第 5 节满足后，手动选择 **validation = upload** 和新的构建号。工作流在打包前及上传前两次读取 CoCo 的全部内部组、App 测试人员与旧构建单独测试人员；发现非本人、外部组、公开链接、身份不匹配、重复构建号或 API 查询失败就停止。零测试者允许上传，后续仍须仅加入本人；自建组保持手动分发。
 8. 上传模式会校验描述文件的 Team、Bundle ID、分发类型和有效期，创建临时钥匙串，生成签名的设备 Release Archive，再用 `testFlightInternalTestingOnly` 上传。结束时清理临时签名材料，不把证书、描述文件、API 私钥或签名归档上传为公开 artifact。
 9. 进入第 7 节，等待 Apple 处理并核对合规信息、Internal Only 标记及所有接收人，再手动分发给本人。工作流成功不代表手机已收到或通过真机验收。
 
@@ -200,7 +200,7 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 | CoCo 看不到本人可选账号 | 核对团队、本人 App 访问权和内部测试资格；不要导入整份 NAVA 名单来解决 |
 | 没有 CoCo Bundle ID 可选 | 先核对同一 Team 的标识注册情况与最终 Bundle ID，再刷新 New App 页面；不使用 NAVA 的标识 |
 | Signing requires a development team 或 profile 不匹配 | 在 CoCo target 选择正确 Team、确认 Bundle ID，再由 Xcode 管理对应签名；不复制 NAVA profile |
-| 没有 Mac | 后台配置可先完成；需安排 Mac/Xcode 操作人员或另行配置经过验证的签名 CI。现有模拟器 Actions 不能上传 |
+| 没有 Mac | 使用第 6.1 节云端流程并配置 CoCo 签名 Secrets；模拟器 `.app` 不能上传 |
 | 构建号重复 | 为下一次上传设定新构建号并重新归档，不重传同一构建号 |
 | 长时间 Processing 或 Failed | 查看该构建的处理错误/Apple 通知，按具体原因修正；没有成功处理前不添加测试人员来绕过 |
 | 本人手机没有 CoCo | 按顺序检查团队与账号、邀请是否接受、构建是否完成处理及合规、本人组是否已关联构建、设备最低系统要求；不要扩大测试范围 |

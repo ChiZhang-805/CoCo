@@ -7,20 +7,31 @@ on:
   workflow_dispatch:
     inputs:
       validation:
-        description: Validation scope
+        description: Native validation or owner-only TestFlight upload
         type: choice
-        options: [full, motion]
+        options: [full, motion, release, upload]
         default: full
+      build_number:
+        description: Upload build number; blank uses the workflow run number
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
   group: coco-ios-${{ github.ref }}-${{ inputs.validation || 'full' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ inputs.validation != 'upload' }}
 
 jobs:
+  testflight:
+    if: github.event_name == 'workflow_dispatch' && (inputs.validation == 'release' || inputs.validation == 'upload')
+    uses: ./.github/workflows/ios-testflight.yml
+    with:
+      mode: ${{ inputs.validation == 'upload' && 'upload' || 'validate' }}
+      build_number: ${{ inputs.build_number }}
   simulator:
+    if: inputs.validation != 'release' && inputs.validation != 'upload'
     runs-on: macos-26
     timeout-minutes: 55
     steps:

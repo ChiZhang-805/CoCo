@@ -1,15 +1,14 @@
 name: CoCo TestFlight
 
 on:
-  push:
-    branches: [ios/native-liquid-glass]
-    paths:
-      - clients/ios/CoCo/**
-      - clients/ios/CoCo.xcodeproj/**
-      - clients/ios/Archive.sh
-      - clients/ios/TestFlight.mjs
-      - clients/ios/tests/**
-      - .github/workflows/ios-testflight.yml
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: validate
+      build_number:
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       mode:
