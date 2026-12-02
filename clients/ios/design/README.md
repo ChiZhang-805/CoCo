@@ -80,6 +80,8 @@ CoCo 与 DroneDream 为同一套产品；现有 `*_API_KEY_DroneDream` 属于其
 
 登录后读取 `/functions/v1/model-gateway/models` 的实际可用模型。每次发送取得 `scope=assistant` 的 `/grants`，然后以独立 `Idempotency-Key` 调用 `/chat/completions`；额度检查、预留和结算仍由现有网关负责。现有网关返回完整 JSON，UI 显示等待后一次呈现真实回复；个人连接使用 SSE，不将非流式回复做成伪流式。两种请求都拒绝 HTTP 重定向，错误界面不回显服务端凭据和原始错误体。
 
+隐私清单同步账号与联网聊天的数据范围：邮箱、用户标识、发送给模型的内容，以及网关计费所用的产品交互记录，用途为 App 功能。原始照片和文件仍只在本机处理。正式公开发布前，集成负责人需核对实际服务端留存与供应商政策，并同步 App Store 隐私详情；本轮没有修改 App Store Connect 的隐私申报。依据 [Apple 数据使用清单说明](https://developer.apple.com/documentation/bundleresources/describing-data-use-in-privacy-manifests)。
+
 这轮不需要新建模型后台。真正的商户下单、飞行执行、跨设备历史同步、外部日历写入仍需要各自的授权与服务；不会把对话里的建议标记成已执行。
 
 
