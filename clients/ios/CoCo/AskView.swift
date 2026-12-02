@@ -3,50 +3,69 @@ import SwiftUI
 struct AskView: View {
     @Environment(TaskStore.self) private var store
     @Environment(SpeechInput.self) private var speech
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var selectedTask: UUID?
+    let isObscured: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 28) {
-                if !typeSize.isAccessibilitySize {
-                    RobotArtwork(listening: speech.isRecording)
-                        .frame(maxHeight: 245)
-                        .padding(.top, 24)
-                    Text(speech.isRecording ? "I’m listening" : "What’s next?")
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                        .contentTransition(.opacity)
-                }
-                if let task = store.activeTask {
-                    Button { selectedTask = task.id } label: {
-                        TaskRow(task: task)
-                            .padding(20)
-                            .background(Color("Surface"), in: .rect(cornerRadius: 24))
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if store.currentChat.messages.isEmpty { welcome }
+                    else {
+                        ForEach(store.currentChat.messages) { message in
+                            ChatMessageView(message: message).id(message.id)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("current-task")
-                } else if !typeSize.isAccessibilitySize || store.draft.isEmpty {
-                    Button("Milk tea pickup", systemImage: "cup.and.saucer.fill", action: store.useSample)
-                        .buttonStyle(.glass)
-                        .controlSize(.large)
-                        .accessibilityIdentifier("sample-task")
+                    Color.clear.frame(height: 1).id("chat-bottom")
                 }
-            }
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Color("Background"))
-        .safeAreaInset(edge: .bottom) {
-            ComposerView { id in selectedTask = id }
                 .frame(maxWidth: 600)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 20)
+            }
+            .accessibilityIdentifier("chat-scroll")
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color("Background"))
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                ComposerView(isObscured: isObscured)
+                    .frame(maxWidth: 640)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity)
+                    .background(Color("Background"))
+            }
+            .onChange(of: store.currentChat.messages.count) { _, _ in
+                if let last = store.currentChat.messages.last { proxy.scrollTo(last.id, anchor: .top) }
+            }
+            .onChange(of: store.selectedChatID) { _, _ in proxy.scrollTo("chat-bottom", anchor: .bottom) }
         }
-        .navigationDestination(item: $selectedTask) { id in TaskDetailView(taskID: id) }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: speech.isRecording)
+    }
+
+    private var welcome: some View {
+        VStack(spacing: 20) {
+            if !typeSize.isAccessibilitySize {
+                RobotArtwork(listening: speech.isRecording).frame(height: 145).padding(.top, 44)
+                Text(speech.isRecording ? "I’m listening" : "What can I help with?")
+                    .font(.system(.title2, design: .rounded, weight: .semibold))
+                    .multilineTextAlignment(.center)
+            }
+            if !typeSize.isAccessibilitySize || store.draft.isEmpty {
+                Button(action: store.useSample) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "cup.and.saucer").foregroundStyle(Color("AccentColor"))
+                        Text("Milk tea pickup").font(.callout)
+                        Spacer()
+                        Text("Demo").font(.caption).foregroundStyle(Color("SecondaryText"))
+                        Image(systemName: "arrow.up.left").font(.caption).accessibilityHidden(true)
+                    }
+                    .padding(16)
+                    .background(Color("Surface"), in: .rect(cornerRadius: 18))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("sample-task")
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }

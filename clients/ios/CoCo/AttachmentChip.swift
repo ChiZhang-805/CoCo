@@ -1,0 +1,33 @@
+import SwiftUI
+import QuickLook
+
+struct AttachmentChip: View {
+    let file: ChatAttachment
+    var remove: (() -> Void)?
+    @State private var previewURL: URL?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button {
+                previewURL = file.url
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: file.symbol).foregroundStyle(Color("AccentColor"))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(file.name).font(.subheadline).lineLimit(1)
+                        Text(file.sizeLabel).font(.caption2).foregroundStyle(Color("SecondaryText"))
+                    }
+                }
+                .padding(.leading, 12).padding(.vertical, 8)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Preview \(file.name), \(file.sizeLabel)")
+            if let remove {
+                Button("Remove \(file.name)", systemImage: "xmark", action: remove)
+                    .labelStyle(.iconOnly).font(.caption).frame(width: 44, height: 44)
+            } else { Spacer(minLength: 12) }
+        }
+        .background(Color("Background"), in: .rect(cornerRadius: 14))
+        .quickLookPreview($previewURL)
+    }
+}

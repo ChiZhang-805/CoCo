@@ -1,52 +1,105 @@
 import SwiftUI
 
 struct RootView: View {
-    enum TabSelection: String { case ask, tasks, device }
     @Environment(TaskStore.self) private var store
     @Environment(SpeechInput.self) private var speech
     @Environment(\.scenePhase) private var phase
-    @SceneStorage("selectedTab") private var selection = TabSelection.ask
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var sidebarShown = false
     @State private var settingsPresented = false
+    @State private var devicePresented = false
+    @State private var renaming = false
+    @State private var deleting = false
+    @State private var proposedTitle = ""
 
     var body: some View {
-        @Bindable var store = store
-        TabView(selection: $selection) {
-            Tab("Ask", systemImage: "bubble.left.and.bubble.right.fill", value: .ask) {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
                 NavigationStack {
-                    AskView()
+                    AskView(isObscured: sidebarShown)
                         .navigationTitle("CoCo")
+                        .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button("Open sidebar", systemImage: "line.3.horizontal") { showSidebar() }
+                                    .accessibilityIdentifier("open-sidebar")
+                            }
                             ToolbarItem(placement: .topBarTrailing) {
-                                Button("Settings", systemImage: "slider.horizontal.3") { settingsPresented = true }
+                                Menu("Chat options", systemImage: "ellipsis") {
+                                    Button("New Chat", systemImage: "square.and.pencil") { speech.stop(); store.newChat() }
+                                    Button("Rename Chat…", systemImage: "pencil") { proposedTitle = store.currentChat.title; renaming = true }
+                                        .disabled(store.currentChat.isEmpty)
+                                    Button(store.currentChat.isPinned ? "Unpin Chat" : "Pin Chat", systemImage: "pin") { store.togglePin() }
+                                        .disabled(store.currentChat.isEmpty)
+                                    Divider()
+                                    Button("Delete Chat…", systemImage: "trash", role: .destructive) { deleting = true }
+                                        .disabled(store.currentChat.isEmpty || store.currentTask != nil)
+                                }
+                                .accessibilityIdentifier("chat-options")
                             }
                         }
                 }
+                .accessibilityHidden(sidebarShown)
+                .overlay(alignment: .leading) {
+                    if !sidebarShown {
+                        Color.clear.frame(width: 20).contentShape(.rect)
+                            .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+                                if value.translation.width > 50 && abs(value.translation.height) < 80 { showSidebar() }
+                            })
+                            .accessibilityHidden(true)
+                    }
+                }
+                if sidebarShown {
+                    Button("Dismiss sidebar") { sidebarShown = false }
+                        .font(.body).labelStyle(.iconOnly)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.black.opacity(0.22))
+                        .foregroundStyle(.clear)
+                        .ignoresSafeArea()
+                        .accessibilityIdentifier("close-sidebar-backdrop")
+                    SidebarView(close: { sidebarShown = false }, openSettings: {
+                        sidebarShown = false; settingsPresented = true
+                    }, openDevice: {
+                        sidebarShown = false; devicePresented = true
+                    })
+                    .frame(width: typeSize.isAccessibilitySize ? geometry.size.width - 20 : min(360, geometry.size.width - 48))
+                    .frame(maxHeight: .infinity)
+                    .background(Color("Background"))
+                    .clipShape(.rect(topTrailingRadius: 26, bottomTrailingRadius: 26))
+                    .shadow(color: .black.opacity(0.12), radius: 20, x: 8)
+                    .transition(reduceMotion ? .opacity : .move(edge: .leading))
+                    .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { value in
+                        if value.translation.width < -60 && abs(value.translation.height) < 60 { sidebarShown = false }
+                    })
+                    .accessibilityAction(.escape) { sidebarShown = false }
+                }
             }
-            Tab("Tasks", systemImage: "checklist", value: .tasks) {
-                NavigationStack { TasksView().navigationTitle("Tasks") }
-            }
-            Tab("CoCo", systemImage: "airplane.circle.fill", value: .device) {
-                NavigationStack { DeviceView().navigationTitle("Your CoCo") }
-            }
+            .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: sidebarShown)
         }
         .sheet(isPresented: $settingsPresented) { SettingsView() }
-        .alert("Couldn’t save changes", isPresented: Binding(
-            get: { store.errorMessage != nil },
-            set: { if !$0 { store.errorMessage = nil } }
-        )) {
-            Button("OK") { store.errorMessage = nil }
-        } message: { Text(store.errorMessage ?? "") }
-        .task(id: phase) {
-            if phase == .active {
-                store.refresh()
-                if store.activeTask?.status == .processing {
-                    do { try await Task.sleep(for: .seconds(1)) } catch { return }
-                    store.refresh()
-                }
-            } else if phase == .background {
-                speech.stop()
-                store.saveDraft()
+        .sheet(isPresented: $devicePresented) {
+            NavigationStack {
+                DeviceView().navigationTitle("Your CoCo").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { devicePresented = false } } }
             }
         }
+        .alert("Rename chat", isPresented: $renaming) {
+            TextField("Chat name", text: $proposedTitle)
+            Button("Save") { store.renameChat(proposedTitle) }
+            Button("Cancel", role: .cancel) { }
+        }
+        .confirmationDialog("Delete this chat and its local attachments?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Delete chat", role: .destructive) { speech.stop(); store.deleteChat() }
+        }
+        .alert("Couldn’t complete the change", isPresented: Binding(
+            get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } }
+        )) { Button("OK") { store.errorMessage = nil } } message: { Text(store.errorMessage ?? "") }
+        .task(id: phase) {
+            if phase == .active { store.refresh() }
+            else if phase == .background { speech.stop(); store.saveDraft() }
+        }
     }
+
+    private func showSidebar() { speech.stop(); sidebarShown = true }
 }

@@ -7,9 +7,9 @@ struct DeviceView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                RobotArtwork().frame(maxHeight: 260).padding(.top, 32)
+                RobotArtwork().frame(maxHeight: 180).padding(.top, 32)
                 Text("Ready when you are")
-                    .font(.system(.title, design: .rounded, weight: .bold))
+                    .font(.system(.title2, design: .rounded, weight: .bold))
                     .multilineTextAlignment(.center)
                 Label("No robot connected", systemImage: "antenna.radiowaves.left.and.right.slash")
                     .font(.callout)

@@ -1,78 +1,158 @@
 import SwiftUI
+import PhotosUI
+import UniformTypeIdentifiers
 import UIKit
 
 struct ComposerView: View {
     @Environment(TaskStore.self) private var store
     @Environment(SpeechInput.self) private var speech
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
+    @ScaledMetric(relativeTo: .body) private var inputSize = 16.0
     @FocusState private var focused: Bool
     @State private var draftBeforeSpeech = ""
-    let onSubmit: (UUID) -> Void
+    @State private var filesPresented = false
+    @State private var photosPresented = false
+    @State private var photo: PhotosPickerItem?
+    @State private var importing = false
+    @State private var importIssue: String?
+    let isObscured: Bool
 
     var body: some View {
         @Bindable var store = store
-        VStack(alignment: .leading, spacing: 12) {
-            if let issue = speech.issue {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label(issue, systemImage: "mic.slash")
-                        .font(.callout)
-                    if speech.permissionDenied {
-                        HStack {
-                            Button("Keep typing") { focused = true; speech.issue = nil }
-                            Spacer()
-                            Button("Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
-                        }
-                        .buttonStyle(.bordered)
-                    }
+        VStack(alignment: .leading, spacing: 8) {
+            if let issue = speech.issue { microphoneError(issue) }
+            if let importIssue {
+                HStack {
+                    Text(importIssue).font(.footnote)
+                    Spacer()
+                    Button("Dismiss attachment error", systemImage: "xmark") { self.importIssue = nil }
+                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
                 }
-                .padding(16)
-                .background(Color("Surface"), in: .rect(cornerRadius: 20))
-                .accessibilityIdentifier("microphone-error")
+                .foregroundStyle(Color("SecondaryText"))
             }
-            VStack(spacing: 12) {
-                TextField("Ask CoCo…", text: $store.draft, axis: .vertical)
-                    .font(.body)
-                    .lineLimit(1...6)
+            VStack(spacing: 8) {
+                if !store.currentChat.attachments.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(store.currentChat.attachments) { file in
+                                AttachmentChip(file: file, remove: { store.removeAttachment(file) }).frame(maxWidth: 280)
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                }
+                TextField("Message CoCo", text: $store.draft, axis: .vertical)
+                    .font(.system(size: inputSize))
+                    .lineLimit(1...(typeSize.isAccessibilitySize ? 3 : 4))
                     .focused($focused)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 6)
+                    .padding(.top, 6)
+                    .accessibilityLabel("Message CoCo")
                     .accessibilityIdentifier("request-field")
                     .onChange(of: store.draft) { store.saveDraft() }
-                HStack(spacing: 12) {
+                HStack(spacing: 4) {
+                    attachmentMenu
+                    if importing { ProgressView().controlSize(.small).accessibilityLabel("Importing attachment") }
+                    Spacer(minLength: 4)
                     Button(action: toggleSpeech) {
-                        Label(speech.isRecording ? "Stop listening" : "Dictate", systemImage: speech.isRecording ? "stop.fill" : "mic.fill")
-                            .labelStyle(.iconOnly)
-                            .frame(width: 44, height: 44)
+                        Label(speech.isRecording ? "Stop listening" : "Dictate", systemImage: speech.isRecording ? "stop.fill" : "mic")
+                            .labelStyle(.iconOnly).frame(width: 44, height: 44)
                             .symbolEffect(.variableColor, isActive: speech.isRecording && !reduceMotion)
-                            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                     }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .disabled(speech.isRequesting)
+                    .buttonStyle(.plain)
+                    .disabled(speech.isRequesting || importing)
                     .accessibilityIdentifier("microphone")
-                    Spacer(minLength: 8)
                     Button(action: submit) {
-                        Label("Start demo", systemImage: "arrow.up")
-                            .labelStyle(.titleAndIcon)
-                            .font(.headline)
-                            .padding(.vertical, 8)
+                        Label("Send message", systemImage: "arrow.up")
+                            .labelStyle(.iconOnly).font(.system(.body, weight: .semibold)).frame(width: 44, height: 44)
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(Color("PrimaryFill"))
-                    .foregroundStyle(Color("PrimaryText"))
-                    .controlSize(.large)
-                    .disabled(store.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || speech.isRequesting)
+                    .buttonStyle(.glassProminent).buttonBorderShape(.circle)
+                    .tint(Color("PrimaryFill")).foregroundStyle(Color("PrimaryText"))
+                    .disabled(!store.canSend || speech.isRequesting || importing)
                     .accessibilityIdentifier("submit-task")
                 }
+                .font(.body)
             }
-            .padding(16)
-            .background(Color("Surface"), in: .rect(cornerRadius: 28))
+            .padding(10)
+            .background(Color("Surface"), in: .rect(cornerRadius: 26))
+            Text(store.currentChat.attachments.isEmpty ? "Demo · On this iPhone" : "On this iPhone · Files aren’t uploaded")
+                .font(.caption2).foregroundStyle(Color("SecondaryText"))
+                .frame(maxWidth: .infinity)
+        }
+        .photosPicker(isPresented: $photosPresented, selection: $photo, matching: .images)
+        .fileImporter(isPresented: $filesPresented, allowedContentTypes: [.pdf, .plainText, .image]) { result in
+            let chatID = store.selectedChatID
+            importing = true
+            Task {
+                defer { importing = false }
+                do {
+                    let url = try result.get()
+                    let file = try await AttachmentStorage.shared.importFile(url)
+                    store.addAttachment(file, to: chatID)
+                } catch { importIssue = error.localizedDescription }
+            }
+        }
+        .onChange(of: photo) {
+            guard let photo else { return }
+            let chatID = store.selectedChatID
+            importing = true
+            Task {
+                defer { importing = false; self.photo = nil }
+                do {
+                    guard let data = try await photo.loadTransferable(type: Data.self) else { throw AttachmentStorage.ImportError.unsupported }
+                    let type = photo.supportedContentTypes.first ?? .image
+                    let file = try await AttachmentStorage.shared.save(data, name: "Photo.\(type.preferredFilenameExtension ?? "image")", type: type)
+                    store.addAttachment(file, to: chatID)
+                } catch { importIssue = error.localizedDescription }
+            }
         }
         .onChange(of: speech.transcript) {
             guard !speech.transcript.isEmpty else { return }
             store.draft = draftBeforeSpeech + (draftBeforeSpeech.isEmpty ? "" : " ") + speech.transcript
         }
+        .onChange(of: isObscured) { if isObscured { focused = false } }
+        .onChange(of: store.selectedChatID) { focused = false; importIssue = nil }
         .sensoryFeedback(.selection, trigger: speech.isRecording)
+    }
+
+    private var attachmentMenu: some View {
+        Menu {
+            Button("Photos", systemImage: "photo") { focused = false; photosPresented = true }
+            Button("Choose File…", systemImage: "folder") { focused = false; filesPresented = true }
+            Divider()
+            Button("Demo Receipt", systemImage: "doc.text") { addDemoReceipt() }
+        } label: {
+            Label("Add attachment", systemImage: "plus").labelStyle(.iconOnly).frame(width: 44, height: 44)
+        }
+        .disabled(importing || store.currentChat.attachments.count >= 4)
+        .accessibilityIdentifier("add-attachment")
+    }
+
+    private func microphoneError(_ issue: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(issue, systemImage: "mic.slash").font(.callout)
+            if speech.permissionDenied {
+                HStack {
+                    Button("Keep typing") { focused = true; speech.issue = nil }
+                    Spacer()
+                    Button("Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
+                }.buttonStyle(.bordered)
+            }
+        }
+        .padding(12).background(Color("Surface"), in: .rect(cornerRadius: 20))
+        .accessibilityIdentifier("microphone-error")
+    }
+
+    private func addDemoReceipt() {
+        let chatID = store.selectedChatID
+        importing = true
+        Task {
+            defer { importing = false }
+            do { store.addAttachment(try await AttachmentStorage.shared.demoReceipt(), to: chatID) }
+            catch { importIssue = error.localizedDescription }
+        }
     }
 
     private func toggleSpeech() {
@@ -84,9 +164,5 @@ struct ComposerView: View {
         }
     }
 
-    private func submit() {
-        speech.stop()
-        focused = false
-        if let id = store.submit() { onSubmit(id) }
-    }
+    private func submit() { speech.stop(); focused = false; store.submit() }
 }
