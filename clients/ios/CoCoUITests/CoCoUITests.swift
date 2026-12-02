@@ -220,6 +220,28 @@ final class CoCoUITests: XCTestCase {
         capture("sidebar-project-branch")
     }
 
+    func testSavedMessageReopensAtOriginal() throws {
+        let app = launch()
+        app.buttons["sample-task"].tap(); app.buttons["submit-task"].tap()
+        XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
+        let scroll = app.scrollViews["chat-scroll"]
+        reveal(app.buttons["Task details"], in: scroll)
+        app.buttons["Task details"].tap()
+        let action = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "message-actions-")).firstMatch
+        reveal(action, in: scroll, above: app.otherElements["composer"])
+        action.tap(); app.buttons["Save message"].tap()
+        let original = app.staticTexts["Pick up my milk tea at the Student Center and meet me at the library entrance."]
+        for _ in 0..<2 {
+            openLibrary(app)
+            app.buttons["saved-message"].tap()
+            XCTAssertTrue(original.waitForExistence(timeout: 5))
+            XCTAssertGreaterThanOrEqual(original.frame.minY, scroll.frame.minY)
+            XCTAssertLessThan(original.frame.maxY, app.otherElements["composer"].frame.minY)
+            reveal(app.staticTexts["task-identity"], in: scroll)
+            XCTAssertLessThan(original.frame.minY, scroll.frame.minY)
+        }
+    }
+
     func testLocalAttachmentTextExtraction() throws {
         let app = launch()
         app.buttons["add-attachment"].tap(); app.buttons["Demo Receipt"].tap()
