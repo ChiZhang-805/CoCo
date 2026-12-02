@@ -3,6 +3,7 @@ import SwiftUI
 struct SidebarView: View {
     @Environment(TaskStore.self) private var store
     @Environment(SpeechInput.self) private var speech
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
     @State private var tasksOnly = false
     let close: () -> Void
@@ -17,83 +18,193 @@ struct SidebarView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        let visible = chats
+        let unpinned = visible.filter { !$0.isPinned }
+        VStack(spacing: 0) {
+            header
+            search
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
             HStack {
-                Text("CoCo").font(.system(.title2, design: .rounded, weight: .bold))
-                Spacer()
-                Button(action: close) {
-                    Label("Close sidebar", systemImage: "xmark")
-                        .labelStyle(.iconOnly).font(.system(size: 16, weight: .semibold)).frame(width: 30, height: 30)
+                Text(tasksOnly ? "Task chats" : "Chats")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color("SecondaryText"))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                Button {
+                    tasksOnly.toggle()
+                } label: {
+                    Label(tasksOnly ? "All chats" : "Tasks", systemImage: tasksOnly ? "bubble.left.and.bubble.right" : "checklist")
+                        .font(.footnote.weight(.medium))
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
                 }
-                .buttonStyle(.glass).buttonBorderShape(.circle)
+                .buttonStyle(.plain)
+                .foregroundStyle(Color("AccentColor"))
+                .accessibilityIdentifier("filter-tasks")
             }
-            .padding(.horizontal, 20)
-            HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").accessibilityHidden(true)
-                TextField("Search chats", text: $query).font(.callout).frame(minHeight: 44).accessibilityIdentifier("search-chats")
-                if !query.isEmpty {
-                    Button { query = "" } label: {
-                        Label("Clear search", systemImage: "xmark.circle.fill").labelStyle(.iconOnly).frame(width: 44, height: 44)
+            .padding(.leading, 28)
+            .padding(.trailing, 18)
+            .padding(.top, 8)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 4) {
+                    historySection("Pinned", chats: visible.filter(\.isPinned))
+                    if query.isEmpty {
+                        historySection("Today", chats: unpinned.filter { Calendar.current.isDateInToday($0.updatedAt) })
+                        historySection("Yesterday", chats: unpinned.filter { Calendar.current.isDateInYesterday($0.updatedAt) })
+                        historySection("Earlier", chats: unpinned.filter {
+                            !Calendar.current.isDateInToday($0.updatedAt) && !Calendar.current.isDateInYesterday($0.updatedAt)
+                        })
+                    } else {
+                        historySection("Results", chats: unpinned)
+                    }
+                    if visible.isEmpty {
+                        Text(query.isEmpty ? "Your chats will appear here." : "No matching chats.")
+                            .font(.callout)
+                            .foregroundStyle(Color("SecondaryText"))
+                            .padding(12)
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 20)
             }
-            .foregroundStyle(Color("SecondaryText"))
-            .padding(.horizontal, 12).background(Color("Surface"), in: .rect(cornerRadius: 14))
-            .padding(.horizontal, 16)
-            List {
-                Section {
-                    Button("New chat", systemImage: "square.and.pencil") { speech.stop(); store.newChat(); close() }
-                        .accessibilityIdentifier("new-chat")
-                    Button(tasksOnly ? "All chats" : "Tasks", systemImage: tasksOnly ? "bubble.left.and.bubble.right" : "checklist") { tasksOnly.toggle() }
-                        .accessibilityIdentifier("filter-tasks")
-                    Button("Your CoCo", systemImage: "airplane", action: openDevice)
-                }
-                if !chats.filter(\.isPinned).isEmpty { section("Pinned", chats: chats.filter(\.isPinned)) }
-                section(tasksOnly ? "Task conversations" : "Recent", chats: chats.filter { !$0.isPinned })
-                if chats.isEmpty {
-                    Text(query.isEmpty ? "Your chats will appear here." : "No matching chats.")
-                        .foregroundStyle(Color("SecondaryText")).font(.footnote).listRowSeparator(.hidden)
-                }
-                Section {
-                    Button("Settings", systemImage: "gearshape", action: openSettings)
-                }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .font(.callout)
-            Text("On this iPhone · Demo").font(.caption).foregroundStyle(Color("SecondaryText")).padding(.bottom, 12)
+            .accessibilityIdentifier("sidebar-history")
+            footer
         }
-        .padding(.top, 8)
+        .buttonStyle(.plain)
         .accessibilityElement(children: .contain)
     }
 
-    private func section(_ title: String, chats: [Conversation]) -> some View {
-        Section(title) {
+    private var header: some View {
+        HStack(spacing: 4) {
+            Text("CoCo")
+                .font(.system(.title3, design: .rounded, weight: .bold))
+                .padding(.leading, 8)
+            Spacer(minLength: 4)
+            Button(action: close) {
+                Label("Close sidebar", systemImage: "sidebar.left")
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: 19, weight: .regular))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .foregroundStyle(Color("SecondaryText"))
+            Button {
+                speech.stop(); store.newChat(); close()
+            } label: {
+                Label("New chat", systemImage: "square.and.pencil")
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: 21, weight: .regular))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .foregroundStyle(Color("AccentColor"))
+            .accessibilityIdentifier("new-chat")
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+    }
+
+    private var search: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 16))
+                .accessibilityHidden(true)
+            TextField("Search chats", text: $query, prompt: Text("Search chats").foregroundStyle(Color("SecondaryText")))
+                .font(.callout)
+                .foregroundStyle(.primary)
+                .frame(minHeight: 44)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .accessibilityIdentifier("search-chats")
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Label("Clear search", systemImage: "xmark.circle.fill")
+                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                }
+            }
+        }
+        .foregroundStyle(Color("SecondaryText"))
+        .padding(.leading, 12)
+        .padding(.trailing, query.isEmpty ? 12 : 0)
+        .background(Color("Surface"), in: .rect(cornerRadius: 12))
+    }
+
+    @ViewBuilder
+    private func historySection(_ title: String, chats: [Conversation]) -> some View {
+        if !chats.isEmpty {
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Color("SecondaryText"))
+                .padding(.horizontal, 12)
+                .padding(.top, 12)
+                .padding(.bottom, 4)
+                .accessibilityAddTraits(.isHeader)
             ForEach(chats) { chat in
                 Button {
                     speech.stop(); store.selectChat(chat.id); close()
                 } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: chat.taskIDs.isEmpty ? "bubble.left" : "checklist")
-                            .foregroundStyle(Color("SecondaryText")).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(chat.title == "New chat" && !chat.draft.isEmpty ? String(chat.draft.prefix(48)) : chat.title).font(.callout).foregroundStyle(.primary).lineLimit(2)
-                            if let task = store.tasks.first(where: { chat.taskIDs.contains($0.id) }) {
-                                Text(task.status.title).font(.caption).foregroundStyle(Color("SecondaryText"))
-                            } else if !chat.draft.isEmpty || !chat.attachments.isEmpty {
-                                Text("Draft").font(.caption).foregroundStyle(Color("SecondaryText"))
-                            }
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(chat.title == "New chat" && !chat.draft.isEmpty ? String(chat.draft.prefix(48)) : chat.title)
+                            .font(.callout.weight(chat.id == store.selectedChatID ? .semibold : .regular))
+                            .foregroundStyle(.primary)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                        if let task = store.tasks.first(where: { chat.taskIDs.contains($0.id) }) {
+                            Label(task.status.title, systemImage: "checklist")
+                                .font(.caption)
+                                .foregroundStyle(Color("SecondaryText"))
+                        } else if !chat.draft.isEmpty || !chat.attachments.isEmpty {
+                            Text("Draft").font(.caption).foregroundStyle(Color("SecondaryText"))
                         }
-                        Spacer(minLength: 0)
-                        if chat.id == store.selectedChatID { Image(systemName: "checkmark").foregroundStyle(Color("AccentColor")) }
                     }
-                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: 48)
+                    .background(chat.id == store.selectedChatID ? Color("Surface") : Color.clear, in: .rect(cornerRadius: 12))
+                    .contentShape(.rect)
                 }
-                .listRowBackground(chat.id == store.selectedChatID ? Color("Surface") : Color.clear)
-                .listRowSeparator(.hidden)
+                .accessibilityAddTraits(chat.id == store.selectedChatID ? .isSelected : [])
                 .accessibilityIdentifier("chat-\(chat.id.uuidString)")
             }
         }
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Divider()
+            HStack(spacing: 8) {
+                Button(action: openDevice) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "dot.radiowaves.left.and.right")
+                            .font(.system(size: 19))
+                            .foregroundStyle(Color("SecondaryText"))
+                            .frame(width: 24)
+                            .accessibilityHidden(true)
+                        Text("Your CoCo").font(.callout)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .foregroundStyle(.primary)
+                Button(action: openSettings) {
+                    Label("Settings", systemImage: "gearshape")
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: 19))
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .foregroundStyle(Color("SecondaryText"))
+                .accessibilityIdentifier("sidebar-settings")
+            }
+            Text("On this iPhone · Demo")
+                .font(.caption2)
+                .foregroundStyle(Color("SecondaryText"))
+        }
+        .padding(.horizontal, 28)
+        .padding(.bottom, 12)
     }
 }

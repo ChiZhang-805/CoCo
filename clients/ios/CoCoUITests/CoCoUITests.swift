@@ -64,6 +64,8 @@ final class CoCoUITests: XCTestCase {
         app.buttons["open-sidebar"].tap()
         XCTAssertTrue(app.textFields["search-chats"].waitForExistence(timeout: 5))
         capture("sidebar")
+        XCTAssertGreaterThan(app.buttons["sidebar-settings"].frame.minY, app.frame.height * 0.75)
+        XCTAssertGreaterThanOrEqual(app.buttons["new-chat"].frame.height, 44)
         XCTAssertGreaterThanOrEqual(app.buttons["Close sidebar"].frame.height, 44)
         app.buttons["Close sidebar"].tap()
         let scroll = app.scrollViews["chat-scroll"]
@@ -143,6 +145,12 @@ final class CoCoUITests: XCTestCase {
         restored.buttons["Pin Chat"].tap()
         restored.buttons["open-sidebar"].tap()
         XCTAssertTrue(restored.staticTexts["Pinned"].waitForExistence(timeout: 5))
+        capture("sidebar-history")
+        restored.buttons["filter-tasks"].tap()
+        XCTAssertTrue(restored.staticTexts["Task chats"].waitForExistence(timeout: 5))
+        XCTAssertFalse(restored.staticTexts["Pinned"].exists)
+        restored.buttons["filter-tasks"].tap()
+        XCTAssertTrue(restored.staticTexts["Pinned"].waitForExistence(timeout: 5))
         let search = restored.textFields["search-chats"]
         search.tap(); search.typeText("Milk tea")
         let history = restored.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Campus pickup")).firstMatch
@@ -158,6 +166,11 @@ final class CoCoUITests: XCTestCase {
         app.buttons["sample-task"].tap()
         XCTAssertTrue(app.buttons["submit-task"].isHittable)
         capture("chat-dark")
+        app.buttons["submit-task"].tap()
+        XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
+        app.buttons["open-sidebar"].tap()
+        XCTAssertTrue(app.textFields["search-chats"].waitForExistence(timeout: 5))
+        capture("sidebar-dark")
     }
 
     func testPermissionDenialKeepsDraft() throws {
@@ -195,6 +208,11 @@ final class CoCoUITests: XCTestCase {
         capture("large-text-review")
         confirm.tap()
         XCTAssertTrue(app.staticTexts["Awaiting merchant"].waitForExistence(timeout: 5))
+        app.buttons["open-sidebar"].tap()
+        XCTAssertTrue(app.buttons["Close sidebar"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["new-chat"].isHittable)
+        XCTAssertTrue(app.buttons["sidebar-settings"].isHittable)
+        capture("sidebar-large-text")
     }
 }
 

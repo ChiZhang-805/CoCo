@@ -65,9 +65,9 @@ struct RootView: View {
                     })
                     .frame(width: typeSize.isAccessibilitySize ? geometry.size.width - 20 : min(360, geometry.size.width - 48))
                     .frame(maxHeight: .infinity)
-                    .background(Color("Background"))
-                    .clipShape(.rect(bottomTrailingRadius: 26, topTrailingRadius: 26))
-                    .shadow(color: .black.opacity(0.12), radius: 20, x: 8)
+                    .background {
+                        Color("Background").ignoresSafeArea(.container, edges: .vertical)
+                    }
                     .transition(reduceMotion ? .opacity : .move(edge: .leading))
                     .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { value in
                         if value.translation.width < -60 && abs(value.translation.height) < 60 { sidebarShown = false }
