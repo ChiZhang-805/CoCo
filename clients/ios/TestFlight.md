@@ -10,7 +10,7 @@
 - 确认右上角当前团队是拥有 NAVA 的 Apple Developer Team；如果能切换多个团队，先选对团队。
 - 私下核对本人的 App Store Connect 账号邮箱，以及 iPhone 接受 TestFlight 邀请使用的 Apple 账号。本流程建议统一使用本人同一账号，减少邀请绑定混淆；这些信息不填进公共仓库。
 - Windows 可完成后台和凭据配置，再使用第 6.1 节的 GitHub 云端 Mac 构建；有 Mac 时也可采用第 6.2 节的 Xcode 操作。普通源码推送只检查构建，上传必须手动触发。
-- 已注册 Bundle ID `com.chizhang.cocobot`，Team `P9N6YYZ7Y9`；App Store Connect 记录为 [CoCo - Your Flight Bot](https://appstoreconnect.apple.com/apps/6842136608)，App ID `6842136608`。工程已同步身份，版本起点 `0.1.0 (1)`；云端构建号默认使用工作流 run number，也可手动指定未使用的正整数。`Build.sh` / `ios-native.yml` 仍是模拟器入口；`Archive.sh validate` 仅验证未签名设备 Release，不能安装或上传。
+- 已注册 Bundle ID `com.chizhang.cocobot`，Team `P9N6YYZ7Y9`；App Store Connect 记录为 [CoCo - Your Flight Bot](https://appstoreconnect.apple.com/apps/6842136608)，App ID `6842136608`。工程已同步身份，版本起点 `0.1.0 (1)`；云端构建号默认使用工作流 run number，也可手动指定未使用的正整数。`Build.sh` 及 `ios-native.yml` 的 full/motion 模式用于模拟器；`Archive.sh validate` 仅验证未签名设备 Release，不能安装或上传。
 
 **操作结果：** 能在正确团队的 Apps 页面找到 NAVA，且清楚哪个账号是唯一 CoCo 测试者。先不点上传或分发。
 
@@ -123,6 +123,7 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
    ```powershell
    New-Item -ItemType Directory -Force 'Q:\CodexData\Temp\CoCo-Signing' | Out-Null
    Set-Location 'Q:\CodexData\Temp\CoCo-Signing'
+   if (Test-Path -LiteralPath CoCo.key) { throw 'CoCo.key already exists; preserve it and reuse its CSR.' }
    & 'C:\Program Files\Git\usr\bin\openssl.exe' req -new -newkey rsa:2048 -keyout CoCo.key -out CoCo.certSigningRequest -subj '/CN=CoCo Distribution'
    ```
 

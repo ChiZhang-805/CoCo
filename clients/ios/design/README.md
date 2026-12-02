@@ -139,6 +139,6 @@
 
 当前准备 CoCo 首次 TestFlight 单人内测：NAVA 原内部测试人员继续只测试 NAVA，CoCo 首批只由本人测试。完整操作入口见 [TestFlight 单人内测操作手册](../TestFlight.md)，按“用户权限 → 独立 App 记录 → 所有测试入口 → 签名上传 → 构建分发 → 手机验收”执行。
 
-本人已创建 CoCo - Your Flight Bot（App ID `6842136608`），工程使用已注册 Bundle ID `com.chizhang.cocobot`、Team `P9N6YYZ7Y9`。`ios-native.yml` / `Build.sh` 保持模拟器验证；`ios-testflight.yml` / `Archive.sh` 提供设备 Release 检查及手动 Internal Only 上传。Windows 可按操作手册配置 CoCo 独立的 GitHub 签名 Secrets。
+本人已创建 CoCo - Your Flight Bot（App ID `6842136608`），工程使用已注册 Bundle ID `com.chizhang.cocobot`、Team `P9N6YYZ7Y9`。`Build.sh` 保持模拟器验证；`ios-native.yml` 的 release/upload 选项通过 `ios-testflight.yml` / `Archive.sh` 提供设备 Release 检查及手动 Internal Only 上传。Windows 可按操作手册配置 CoCo 独立的 GitHub 签名 Secrets。
 
 本人已确认其他成员仅访问 NAVA；CoCo 测试组尚未创建，实际名单待 API 查询，签名和上传未完成。手册包含默认组、Individual Testers、全局权限例外及误分发处理；这些项目不能仅凭单人组名称视为已通过。真机验收以实际 iOS 版本、外观、字号、显示缩放与 Reduce Motion 为准。
