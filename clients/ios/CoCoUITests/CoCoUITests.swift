@@ -98,6 +98,10 @@ final class CoCoUITests: XCTestCase {
     func testChatHistoryAndAttachments() throws {
         let app = launch()
         app.buttons["sample-task"].tap()
+        // Start the cold simulator keyboard through the composer before opening a text-entry alert.
+        field(app).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15))
+        field(app).typeText(" ")
         renameChat(app, to: "Campus pickup")
         app.buttons["add-attachment"].tap()
         capture("attachment-menu")
