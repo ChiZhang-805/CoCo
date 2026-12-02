@@ -7,6 +7,8 @@ struct ProjectEditor: View {
 
     init(project: ChatProject) { _project = State(initialValue: project) }
 
+    @State private var issue: String?
+
     var body: some View {
         NavigationStack {
             Form {
@@ -18,10 +20,11 @@ struct ProjectEditor: View {
                 }
             }
             .navigationTitle("Project").navigationBarTitleDisplayMode(.inline)
+            .alert("Couldn’t save", isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } })) { Button("OK") { issue = nil } } message: { Text(issue ?? "") }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { store.saveProject(project); dismiss() }
+                    Button("Save") { if store.saveProject(project) { dismiss() } else { issue = store.errorMessage; store.errorMessage = nil } }
                         .disabled(project.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("save-project")
                 }

@@ -42,6 +42,7 @@ struct AIStreamParser {
         }
         if line.hasPrefix("data:") {
             let data = String(line.dropFirst(5))
+            guard lines.reduce(0, { $0 + $1.utf8.count }) + data.utf8.count <= 1_048_576 else { throw AIError.malformed }
             lines.append(data.hasPrefix(" ") ? String(data.dropFirst()) : data)
         }
         return .none

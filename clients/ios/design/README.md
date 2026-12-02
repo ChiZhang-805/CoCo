@@ -2,7 +2,7 @@
 
 以 `../CoCo.xcodeproj` 的原生 SwiftUI App 为准；原生截图由同一工程在 iPhone 15 Plus 模拟器上生成。旧 HTML、CSS 和网页 PNG 不再作为预览或验收依据。
 
-目标设备为 **iPhone 15 Plus / iOS 26.5.2**。工程最低 iOS 26，CI 使用 Xcode 26.6 与 iOS 26.5 模拟器。系统补丁、显示缩放、字号和玻璃合成仍需真机复核，不能保证与 26.5.2 逐像素一致。当前开始 TestFlight 上传准备，首批仅由本人内测；先完成与 NAVA 测试人员的权限、测试组及构建分发隔离。App 记录仍按既定安排由用户人工创建。
+目标设备为 **iPhone 15 Plus / iOS 26.5.2**。工程最低 iOS 26，CI 使用 Xcode 26.6 与 iOS 26.5 模拟器。系统补丁、显示缩放、字号和玻璃合成仍需真机复核，不能保证与 26.5.2 逐像素一致。App 记录与个人测试组已创建；已有构建完成上传，新功能需要独立通过原生回归后再进入 TestFlight。测试范围保持仅本人，与 NAVA 隔离。
 
 ## 原生画框
 
@@ -40,8 +40,8 @@
 | --- | --- |
 | 主聊天 | 用户气泡、CoCo 消息、任务卡使用同一消息流；没有底部三标签栏 |
 | 输入框 | 默认 16pt 系统字体，1–4 行后内部滚动；加号在左，听写和圆形发送键在右；随真实键盘避让 |
-| 左侧栏 | 点左上角或从屏幕左边缘右滑打开；搜索聊天标题、消息、草稿及附件名；Pinned / Today / Yesterday / Earlier；Tasks 筛选含任务的会话；设备与设置固定在底部 |
-| 右上角 ⋯ | 原生下拉菜单：New Chat、Rename Chat、Pin/Unpin Chat、Delete Chat；删除需要确认，仍有运行中演示任务时不可删除 |
+| 左侧栏 | 点左上角或从屏幕左边缘右滑打开；搜索聊天标题、消息、草稿及附件名；Pinned / Today / Yesterday / Earlier；Tasks 筛选含任务的会话；Library、设备与设置固定在底部 |
+| 右上角 ⋯ | 原生下拉菜单：新建、重命名、置顶、项目、归档、导出、Library 和删除；删除需要确认，仍有运行中演示任务时不可删除 |
 | 附件 | Photos、Choose File、Demo Receipt；系统 PhotosPicker / 文件选择器 / Quick Look；支持照片、PDF、纯文本，每条最多 4 个、每个最多 20MB |
 | 任务卡 | 奶茶路线、当前阶段、用户确认／商户／机器人分别显示；Review order 打开原生确认 Sheet；详情展开同一任务 UUID |
 | 设备 | 原创机器人图、真实的 No robot connected 状态；不模拟电量或飞行遥测 |
@@ -50,7 +50,38 @@
 
 **任务闭环。** 选择 Milk tea pickup，将同一条示例指令放入草稿，发送后生成 `processing → awaitingApproval → awaitingMerchant` 的明确模拟任务，或由用户取消。地点 Student Center → Library entrance，金额 CNY 18。用户确认只记录用户确认，商户和机器人仍 pending，不显示完成百分比。任务卡始终关联一个 UUID，前台恢复不会重新提交。
 
-**当前能力。** 自由消息可保存并进入历史，但不接真实 AI 回复、文件分析、支付、下单、设备或后端。只有完整的示例指令启动奶茶演示，其他文本不会被误当成已执行的奶茶任务。附件复制到 App 私有目录，明确显示 On this iPhone / Files aren’t uploaded；Demo Receipt 是可实际预览的本地演示文本。更换会话、重启、拒绝麦克风均保留草稿。删除会话同时移除本地附件；取消任务必须明确操作。
+**当前能力。** 自由聊天、项目、收藏、快捷提示词、跟进事项和附件保存在本机。设置中的 DroneDream account 使用既有账号与模型网关；供应商密钥保留在服务端，模型和额度由现有服务管理。个人 AI connection 可选择兼容 Chat Completions 的 HTTPS 接口，密钥存入本机 Keychain。没有登录或有效连接时，只保存本地内容并明确提示，不伪造模型回复。奶茶下单、支付和机器人动作仍为明确标识的 Demo。
+
+## 聊天工作区
+
+这一轮参考 [ChatGPT Projects](https://help.openai.com/en/articles/10169521-projects-in-chatgpt) 的项目上下文、[Claude 移动语音](https://support.claude.com/en/articles/11101966-use-voice-mode) 的输入连续性，以及 [Gemini connected apps](https://support.google.com/gemini/answer/13695044) 的服务连接方式。优先实现每天会反复使用、且能与现有聊天和任务衔接的操作。
+
+| 功能 | 原生入口及行为 | 依赖 |
+| --- | --- | --- |
+| 收藏、复制、分享、朗读 | 每条消息的 ⋯；收藏进入 Library → Saved，点开定位原消息 | 系统分享、AVSpeechSynthesizer；无模型 API |
+| 分支、复用、导出、归档 | 消息菜单创建保留原文的分支；会话菜单导出文本、归档；侧栏筛选归档 | 本地持久化；分支保留仍被引用的附件 |
+| 项目 | Library → Projects 创建名称和指令；会话菜单选择项目，侧栏按项目筛选 | AI 请求包含当前项目指令 |
+| 提示词库 | 输入区 + → Prompt shortcuts；支持新增、编辑、删除、插入草稿 | 本地存储 |
+| 跟进事项 | 消息 → Follow up 或 Library → Tasks；完成状态同步显示在原消息旁 | 本机 UserNotifications；用户选择提醒时才请求权限 |
+| 附件文字 | 长按附件 → Extract text → 检查 → Insert | 本机 PDFKit / Vision OCR；不上传原文件 |
+| DroneDream 模型 | Settings → DroneDream account → 已有邮箱/密码登录 → 选择模型 | 现有 Supabase Auth、model-gateway 及共享额度 |
+| 个人模型连接 | Settings → AI connection → HTTPS endpoint、model、Keychain key | 兼容 Chat Completions SSE 的服务 |
+| 回复恢复 | 生成时发送键变成停止；失败/停止后重试保留旧回复；后台中止并保存部分文本 | 无自动重试，不偷偷重复产生付费请求 |
+
+PDF 读取前 20 页可提取的文字；扫描 PDF 不进行逐页 OCR，单独图片支持 OCR。插入文本最多 20,000 字符。提取结果可选择、核对后进入草稿。模型上下文最多最近 40 条非空消息并受 36,000 字符总预算限制；个人和项目指令占用该预算，超长最新消息会报错，不悄悄截断。文件原文只有在用户确认插入并发送后进入模型服务。
+
+提醒属于用户个人待办，不是 AI 后台自动执行。系统通知受手机权限、专注模式和系统调度影响，未做真机通知验收。取消生成会停止客户端等待；已经到达模型网关的计算可能仍完成并计费。账号退出保留本机聊天；当前没有跨端聊天同步或多人共享项目。
+
+### 共享模型服务
+
+CoCo 与 DroneDream 为同一套产品；现有 `*_API_KEY_DroneDream` 属于其统一模型费用范围。原生正式接入优先使用既有网关，而不是在 App 包中内置这些密钥。NAVA、MedQA、MyLaptop 仍保持独立。
+
+原生 `DroneDreamAccount.swift` 使用与桌面相同的生产项目公开配置。邮箱/密码调用 `/auth/v1/token?grant_type=password`；会话续期使用 refresh_token 并立即保存轮换后的凭据。Keychain 为 `WhenUnlockedThisDeviceOnly`。OAuth-only 用户需要先在 DroneDream 设置密码；本轮没有擅自改变生产 OAuth 回调白名单。
+
+登录后读取 `/functions/v1/model-gateway/models` 的实际可用模型。每次发送取得 `scope=assistant` 的 `/grants`，然后以独立 `Idempotency-Key` 调用 `/chat/completions`；额度检查、预留和结算仍由现有网关负责。现有网关返回完整 JSON，UI 显示等待后一次呈现真实回复；个人连接使用 SSE，不将非流式回复做成伪流式。两种请求都拒绝 HTTP 重定向，错误界面不回显服务端凭据和原始错误体。
+
+这轮不需要新建模型后台。真正的商户下单、飞行执行、跨设备历史同步、外部日历写入仍需要各自的授权与服务；不会把对话里的建议标记成已执行。
+
 
 ## 组件与视觉规则
 
@@ -114,6 +145,8 @@
 
 ## 交给集成负责人
 
+新增共享数据：`ChatProject(id,name,instructions)`、`SavedPrompt(id,title,text)`、`FollowUp(id,chatID,messageID,title,dueDate,completedAt,reminderScheduled)`；消息新增可选的收藏、来源、生成状态、模型和错误字段，旧 JSON 缺字段仍可读取。原生账号和模型网关已接入，后台接口保持不变。下面任务执行接口仍为待集成契约，不能视为已上线。
+
 模型入口：[Conversation](../CoCo/Conversation.swift)、[ChatMessage](../CoCo/ChatMessage.swift)、[ChatAttachment](../CoCo/ChatAttachment.swift)、[TaskRecord](../CoCo/TaskRecord.swift)。[TaskStore](../CoCo/TaskStore.swift) 持有本地模拟状态，保留旧任务文件到会话结构的迁移；`message.taskID` 关联任务卡，状态变化更新卡片而不是重新插入一条任务。
 
 | 服务边界提案 | 必要契约 |
@@ -130,6 +163,8 @@
 现有处理延迟和固定奶茶内容仅用于本地演示。接服务时将 `demo` 明确传到下游；去掉固定示例匹配与本地模拟延迟，使用真实任务意图和服务响应。加载动效仅绑定服务端实际处理状态，结束、失败、取消立即停止；上传进度有可信字节数时才使用确定进度。会话删除、任务取消、附件删除分别定义服务端语义；删除会话不能悄悄取消实际执行中的任务。重试不能重复支付或物理执行。
 
 ## 交给 macOS 负责人
+
+复用 Library 的 Saved / Tasks / Prompts / Projects 关系与消息分支语义；快捷提示词只填入草稿，提醒只创建待办。模型统一使用 DroneDream 账号、动态目录、assistant grant 和幂等键，不将供应商 key 分发给桌面用户。新建的本机数据尚未同步到 Supabase，跨端同步须确定归属、冲突和删除协议后再接入。
 
 采用相同的“会话 → 消息 → 任务卡”关系、Milk tea pickup 示例、Demo 标识、独立确认 Sheet 语义以及附件上传状态。桌面侧栏可常驻，窄窗再收起；任务列表是跨会话入口，选择后定位原会话的任务卡。输入与历史使用常规正文密度，别把移动端最大辅助字号画框当成默认排版。
 

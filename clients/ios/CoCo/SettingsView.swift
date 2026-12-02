@@ -11,8 +11,8 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    NavigationLink("DroneDream account", systemImage: "person.crop.circle") { AccountView() }
-                    NavigationLink("AI connection", systemImage: "sparkles") { AISettingsView() }
+                    NavigationLink { AccountView() } label: { Label("DroneDream account", systemImage: "person.crop.circle") }
+                    NavigationLink { AISettingsView() } label: { Label("AI connection", systemImage: "sparkles") }
                     Button("Microphone & speech", systemImage: "mic") {
                         openURL(URL(string: UIApplication.openSettingsURLString)!)
                     }

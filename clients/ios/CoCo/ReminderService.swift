@@ -5,11 +5,12 @@ actor ReminderService {
     static let shared = ReminderService()
 
     enum ReminderError: LocalizedError {
-        case permission, pastDate
+        case permission, pastDate, limit
         var errorDescription: String? {
             switch self {
             case .permission: "Notifications are off. Enable them in iPhone Settings, or save this follow-up without a reminder."
             case .pastDate: "Choose a reminder time in the future."
+            case .limit: "Complete or remove an existing reminder before scheduling another."
             }
         }
     }
@@ -19,6 +20,8 @@ actor ReminderService {
         let center = UNUserNotificationCenter.current()
         let allowed = try await center.requestAuthorization(options: [.alert, .sound])
         guard allowed else { throw ReminderError.permission }
+        let pending = await center.pendingNotificationRequests()
+        guard pending.count < 60 else { throw ReminderError.limit }
         let content = UNMutableNotificationContent()
         content.title = "Follow-up"
         content.body = item.title

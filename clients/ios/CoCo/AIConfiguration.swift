@@ -24,6 +24,7 @@ struct AIConfiguration: Codable, Equatable, Sendable {
 @MainActor @Observable
 final class AISettings {
     private(set) var configuration: AIConfiguration
+    private var hasSavedKey = false
     private let defaults: UserDefaults
     private let storageKey = "ai.configuration.v1"
     private let service: String
@@ -34,9 +35,10 @@ final class AISettings {
         service = testing ? "com.chizhang.cocobot.ai-test" : "com.chizhang.cocobot.ai"
         if testing && ProcessInfo.processInfo.arguments.contains("--reset") { defaults.removeObject(forKey: storageKey) }
         configuration = defaults.data(forKey: storageKey).flatMap { try? JSONDecoder().decode(AIConfiguration.self, from: $0) } ?? AIConfiguration()
+        hasSavedKey = (try? key()) != nil
     }
 
-    var isReady: Bool { configuration.enabled && !configuration.model.isEmpty && (try? key()) != nil }
+    var isReady: Bool { configuration.enabled && !configuration.model.isEmpty && hasSavedKey }
 
     func key() throws -> String {
         var query = baseQuery(configuration.endpoint)
@@ -66,11 +68,13 @@ final class AISettings {
         }
         if candidate.enabled {
             var query = baseQuery(candidate.endpoint); query[kSecReturnData as String] = true
-            guard SecItemCopyMatching(query as CFDictionary, nil) == errSecSuccess else { throw AIError.configuration("Enter an API key for this endpoint before enabling AI.") }
+            var result: CFTypeRef?
+            guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { throw AIError.configuration("Enter an API key for this endpoint before enabling AI.") }
         }
         let encoded = try JSONEncoder().encode(candidate)
         defaults.set(encoded, forKey: storageKey)
         configuration = candidate
+        hasSavedKey = (try? key()) != nil
     }
 
     func disconnect() throws {

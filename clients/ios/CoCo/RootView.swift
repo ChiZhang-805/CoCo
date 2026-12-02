@@ -113,7 +113,7 @@ struct RootView: View {
         .task(id: store.activeTask?.id) {
             if let id = store.activeTask?.id { await store.finishPreparation(id: id) }
         }
-        .onChange(of: notifications.pending) { _, value in
+        .onChange(of: notifications.pending, initial: true) { _, value in
             guard let value else { return }
             sidebarShown = false; libraryPresented = false; settingsPresented = false; devicePresented = false
             store.openMessage(chatID: value.chatID, messageID: value.messageID)

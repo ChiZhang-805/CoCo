@@ -7,6 +7,8 @@ struct PromptEditor: View {
 
     init(prompt: SavedPrompt) { _prompt = State(initialValue: prompt) }
 
+    @State private var issue: String?
+
     var body: some View {
         NavigationStack {
             Form {
@@ -14,10 +16,11 @@ struct PromptEditor: View {
                 Section("Prompt") { TextEditor(text: $prompt.text).frame(minHeight: 180).accessibilityIdentifier("prompt-text") }
             }
             .navigationTitle("Prompt shortcut").navigationBarTitleDisplayMode(.inline)
+            .alert("Couldn’t save", isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } })) { Button("OK") { issue = nil } } message: { Text(issue ?? "") }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { store.savePrompt(prompt); dismiss() }
+                    Button("Save") { if store.savePrompt(prompt) { dismiss() } else { issue = store.errorMessage; store.errorMessage = nil } }
                         .disabled(prompt.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || prompt.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("save-prompt")
                 }

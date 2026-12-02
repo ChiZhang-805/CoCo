@@ -148,7 +148,8 @@ final class TaskStore {
         guard commit(chats: updated, tasks: tasks.filter { !removed.taskIDs.contains($0.id) }, selected: updated[0].id, followUps: followUps.filter { $0.chatID != removed.id }) else { return }
         for item in removedFollowUps { Task { await ReminderService.shared.cancel(item) } }
         let retained = Set(updated.flatMap { $0.attachments + $0.messages.flatMap(\.attachments) }.map(\.id))
-        for file in removed.attachments + removed.messages.flatMap(\.attachments) where !retained.contains(file.id) { removeFile(file) }
+        var deleted: Set<UUID> = []
+        for file in removed.attachments + removed.messages.flatMap(\.attachments) where !retained.contains(file.id) && deleted.insert(file.id).inserted { removeFile(file) }
     }
 
     func addAttachment(_ file: ChatAttachment, to chatID: UUID) {
@@ -311,11 +312,11 @@ final class TaskStore {
         _ = commit(chats: updated, tasks: tasks, selected: selectedChatID)
     }
 
-    func saveProject(_ project: ChatProject) {
+    @discardableResult func saveProject(_ project: ChatProject) -> Bool {
         var updated = projects
         if let index = updated.firstIndex(where: { $0.id == project.id }) { updated[index] = project }
         else { updated.append(project) }
-        _ = commit(chats: conversations, tasks: tasks, selected: selectedChatID, projects: updated)
+        return commit(chats: conversations, tasks: tasks, selected: selectedChatID, projects: updated)
     }
 
     func deleteProject(_ project: ChatProject) {
@@ -324,11 +325,11 @@ final class TaskStore {
         _ = commit(chats: updated, tasks: tasks, selected: selectedChatID, projects: projects.filter { $0.id != project.id })
     }
 
-    func savePrompt(_ prompt: SavedPrompt) {
+    @discardableResult func savePrompt(_ prompt: SavedPrompt) -> Bool {
         var updated = prompts
         if let index = updated.firstIndex(where: { $0.id == prompt.id }) { updated[index] = prompt }
         else { updated.append(prompt) }
-        _ = commit(chats: conversations, tasks: tasks, selected: selectedChatID, prompts: updated)
+        return commit(chats: conversations, tasks: tasks, selected: selectedChatID, prompts: updated)
     }
 
     func deletePrompt(_ prompt: SavedPrompt) {
@@ -345,6 +346,7 @@ final class TaskStore {
 
     func addFollowUp(title: String, messageID: UUID?, dueDate: Date?) async -> Bool {
         let chatID = selectedChatID
+        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         var item = FollowUp(chatID: chatID, messageID: messageID, title: title, dueDate: dueDate)
         if dueDate != nil {
             do { try await ReminderService.shared.schedule(item); item.reminderScheduled = true }

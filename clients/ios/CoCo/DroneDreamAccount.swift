@@ -58,7 +58,9 @@ final class DroneDreamAccount {
     private let vaultService: String
     private(set) var models: [ManagedModel] = []
     private(set) var busy = false
-    var selectedModelID = ""
+    var selectedModelID = "" {
+        didSet { UserDefaults.standard.set(selectedModelID, forKey: vaultService + ".model") }
+    }
     var issue: String?
     var user: User? { session?.user }
     var selectedModel: ManagedModel? { models.first { $0.id == selectedModelID } ?? models.first }
@@ -68,6 +70,7 @@ final class DroneDreamAccount {
         let testing = ProcessInfo.processInfo.arguments.contains("--ui-testing")
         vaultService = testing ? "com.chizhang.cocobot.account-test" : "com.chizhang.cocobot.account"
         guard !testing else { return }
+        selectedModelID = UserDefaults.standard.string(forKey: vaultService + ".model") ?? ""
         var query = vaultQuery; query[kSecReturnData as String] = true; query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
         if SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data {

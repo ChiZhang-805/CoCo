@@ -29,8 +29,10 @@ struct LibraryView: View {
                     case "Prompts": prompts
                     default: projects
                     }
-                }.listStyle(.insetGrouped)
+                }.listStyle(.insetGrouped).scrollContentBackground(.hidden)
             }
+            .background(Color("Background"))
+
             .searchable(text: $query, prompt: "Search library")
             .navigationTitle("Library").navigationBarTitleDisplayMode(.inline)
             .toolbar {
