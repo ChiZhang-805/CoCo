@@ -2,7 +2,20 @@
 
 当前交付以 `../CoCo.xcodeproj` 的原生 SwiftUI App 为准。旧 HTML、CSS 和 PNG 是 2026-11-19 的历史设计材料，不再作为预览或验收依据。不要用网页仿制图判断 TestFlight 效果。
 
-目标设备已确认为 **iPhone 15 Plus / iOS 26.5.2**。工程最低 iOS 26，云端使用 Xcode 26.6、Swift 6 与 iOS 26.5 模拟器；外观和显示缩放仍待真机核对。该模拟器与手机存在补丁版本差异，不能声称逐像素相同。[GitHub 官方运行器清单](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md)列出 iOS 26.5 运行时。SwiftUI 导航、键盘、权限提示、弹层和玻璃由 iOS 实际绘制。模拟器与 TestFlight 使用同一工程；最终一致性以用户 26.5.2 真机为准，尤其是玻璃合成、动画和触感。
+目标设备已确认为 **iPhone 15 Plus / iOS 26.5.2**。工程最低 iOS 26，云端使用 Xcode 26.6、Swift 6 与 iOS 26.5 模拟器；外观和显示缩放仍待真机核对。该模拟器与手机存在补丁版本差异，不能声称逐像素相同。[GitHub 官方运行器清单](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md)列出 iOS 26.5 运行时。SwiftUI 导航、键盘、权限提示、弹层和玻璃由 iOS 实际绘制。模拟器与 TestFlight 使用同一工程；最终一致性以用户 26.5.2 真机为准，尤其是玻璃合成、动画和触感。
+
+## 原生画框
+
+以下为 [原生验收运行 46713929588](https://github.com/ChiZhang-805/CoCo/actions/runs/46713929588) 第 2 次执行导出的原始 PNG，源代码提交 `ee42968`；分辨率 1290 × 2796，没有重绘系统控件或用网页替代。XCUITest 截图不额外添加手机硬件外框。
+
+| 四个状态 | 原生截图 |
+| --- | --- |
+| 单手输入／真实键盘 | [打开画框](native/one-handed.png) |
+| 系统最大辅助字号 | [打开画框](native/dynamic-type.png) |
+| 系统拒绝麦克风 | [打开画框](native/microphone-denied.png) |
+| 回到前台／同一任务 | [打开画框](native/task-restored.png) |
+
+补充：[浅色主页](native/ask-light.png)、[深色主页](native/ask-dark.png)、[订单确认](native/order-review.png)、[最大字号订单金额](native/order-review-large.png)。
 
 ## 页面与四个验收画框
 
@@ -13,7 +26,7 @@
 | Ask · 麦克风拒绝 | 系统权限 + `SpeechInput` | 保留草稿；Keep typing 和 Settings 可用 |
 | Task · 回到前台 | `TaskStore`、`TaskDetailView` | 恢复同一 UUID；继续查看与确认，不再次提交 |
 
-Tasks 显示持久化历史；CoCo 显示未连接设备的真实状态。Review order 使用系统 Sheet。所有产品文案为英文；每个任务页面可见 Demo，ID 详情写明 Simulation。
+Tasks 显示持久化历史；CoCo 显示未连接设备的真实状态。Review order 使用系统 Sheet。所有产品文案为英文；Ask 入口明确写 Start demo，任务与订单页显示 Demo，ID 详情写明 Simulation。
 
 同一演示任务：**Milk tea pickup**，Student Center → Library entrance，演示金额 CNY 18。UUID 在首次提交时生成，草稿与任务存入 App 的 Application Support；重启读取原记录。状态为 `processing → awaitingApproval → awaitingMerchant`，或由用户显式取消。用户确认后只记录用户确认，商户与机器人反馈仍为 pending。当前没有真实支付、下单、配对、飞行或后端请求。
 
@@ -27,8 +40,8 @@ Tasks 显示持久化历史；CoCo 显示未连接设备的真实状态。Review
 | 按钮 | `.glass` 用于次要操作，`.glassProminent` 用于橙色主操作；深色文字，触控区域至少 44pt。[Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) |
 | 内容与输入 | 暖白/紫蓝实色背景和实色 Surface，避免将玻璃铺在正文卡片上。[Materials](https://developer.apple.com/design/human-interface-guidelines/materials) |
 | 输入与权限 | 原生多行 TextField、系统键盘；按点击请求麦克风/语音权限，拒绝时保留文字入口。[Entering data](https://developer.apple.com/design/human-interface-guidelines/entering-data) |
-| 字体 | 系统 Dynamic Type，圆润系统标题；不用固定像素模仿系统字体。[Typography](https://developer.apple.com/design/human-interface-guidelines/typography) |
-| 订单确认 | 原生 Sheet、LabeledContent、明确的确认按钮；确认不等于商户回执。[Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) |
+| 字体 | 系统 Dynamic Type，圆润系统标题；最大辅助字号隐藏装饰插画、纵向排列订单明细，主操作保留在底部。[Typography](https://developer.apple.com/design/human-interface-guidelines/typography) |
+| 订单确认 | 原生 Sheet、常规字号使用 LabeledContent，大字号纵向显示；底部确认区用实色隔开滚动内容。确认不等于商户回执。[Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) |
 | 图像 | 功能图标为 SF Symbols；插画复用项目原创 `clients/assets/robot.png`，图标复用 `icon.png`，不引入电影素材。[SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols) |
 | 动效 | 系统按钮按压/导航/Sheet，录音符号变换，处理状态脉冲，状态变化 220ms 过渡与系统触感；减少动态效果时停用附加动画。[Motion](https://developer.apple.com/design/human-interface-guidelines/motion) |
 
@@ -42,11 +55,11 @@ Tasks 显示持久化历史；CoCo 显示未连接设备的真实状态。Review
 
 GitHub Actions `.github/workflows/ios-native.yml` 创建 iPhone 15 Plus 模拟器，编译 App、运行 XCUITest，导出原生截图、交互视频、xcresult 与构建日志。产物名为 `coco-native-iphone-15-plus`。本地下载到忽略的 `clients/ios/Build/`；日志和截图是实测产物，不预先生成替代图片。实际通过/失败状态见根 CHANGELOG 和对应 Actions 运行。
 
-XCUITest 检查提交后前后台恢复 UUID 相同、显式确认、进程重启保留任务，以及系统麦克风权限拒绝后草稿仍在。CI 使用 simctl 设置模拟器的真实系统拒绝权限；首次权限弹窗的人工操作、真实麦克风识别、VoiceOver 朗读、触感与 TestFlight 视觉对照仍需真机检查。轻量截图产物为 `coco-native-screenshots`，完整日志、视频及 xcresult 在另一产物中。
+本次原生编译和三项 XCUITest 均已通过；首轮曾遇到 Xcode 启动 App 超时，相同代码重跑通过。XCUITest 检查提交后前后台恢复 UUID 相同、显式确认、进程重启保留任务，以及系统麦克风权限拒绝后草稿仍在。CI 使用 simctl 设置模拟器的真实系统拒绝权限；首次权限弹窗的人工操作、真实麦克风识别、VoiceOver 朗读、触感与 TestFlight 视觉对照仍需真机检查。轻量截图产物为 `coco-native-screenshots`，完整日志、视频及 xcresult 在另一产物中。
 
 ## 交给集成负责人
 
-`TaskRecord.swift` 是本地显示模型，`TaskStore.swift` 是待替换的本地模拟实现。API 尚未落地，以下为提案：
+[TaskRecord.swift](../CoCo/TaskRecord.swift) 是本地显示模型，[TaskStore.swift](../CoCo/TaskStore.swift) 是待替换的本地模拟实现。API 尚未落地，以下为提案：
 
 | 操作 | 接口提案 | 契约 |
 | --- | --- | --- |

@@ -147,7 +147,7 @@ Tasks 的历史记录保留指令和状态时间线。点击详情或轨迹图�
 - **物理执行：** 高层 Agent 给出目标，专门模块完成实时控制；保留避障、电量、失联、载荷和抓取反馈。取消任务不等于直接关闭空中电机。
 - **真实任务：** 先模拟，再受控验证；真实飞行与取货必须具备适用的场地、运行许可、商户配合及载荷条件。没有硬件验证时，不宣称已完成实体任务。
 - **客户端技术选型。** Windows、Ubuntu 和 macOS 桌面端采用 Electron，复用相同的界面和交互，各平台负责自己的窗口适配、构建与分发。iOS App 独立开发，通过核心接口共享任务语义。
-- **iOS 原生界面。** `clients/ios/CoCo.xcodeproj` 使用 SwiftUI 系统导航、表单、弹层、SF Symbols 和 Liquid Glass。正文采用苹果系统动态字体，浅色使用暖白底、深色沿用紫蓝底，橙色保留为主操作。视觉验收来自同一原生工程的 iPhone 15 Plus 模拟器和 TestFlight 安装包，画面与动效按实际系统版本及辅助功能设置复核。
+- **iOS 原生界面。** `clients/ios/CoCo.xcodeproj` 使用 SwiftUI 系统导航、表单、弹层、SF Symbols 和 Liquid Glass。正文采用苹果系统动态字体，浅色使用暖白底、深色沿用紫蓝底，橙色保留为主操作。当前使用同一原生工程的 iPhone 15 Plus 模拟器验收，TestFlight 按用户要求暂缓；后续真机按实际系统版本及辅助功能设置复核。运行入口与集成、macOS 交接见 [iOS 说明](clients/ios/design/README.md)。
 
 ## 项目目录与开发分工
 
