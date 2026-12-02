@@ -2,7 +2,7 @@
 
 目标：NAVA 的现有内部测试人员继续只测试 NAVA；CoCo 首批只分发给项目所有者本人。先检查 App 访问权限与全部 TestFlight 入口，再上传 CoCo；构建处理完成后再次核对接收范围，最后由本人安装。
 
-本文供本人或受委托员工逐步执行。App 已由本人创建；本人已确认其他成员只访问 NAVA。CoCo 的 7 项云端签名 Secrets 已齐备，分发描述文件与 Team、Bundle ID、证书完全匹配；未签名设备 Release 检查已通过。已创建内部组 `CoCo - Personal` 并关闭自动分发，本人已在后台加入自己的账号；Apple API 重新核实全部 CoCo 测试人员恰好为本人一人，自动分发关闭。已开始首次签名上传；工作流只显式声明和传递本节列出的 7 项 Secrets，子工作流仍绑定本仓库 testflight 环境。下文“本人”专指 CoCo 所有者，不是代操作员工。
+本文供本人或受委托员工逐步执行。本人已确认其他成员只访问 NAVA；Apple API 核实 CoCo - Personal 是唯一内部组，只有本人一个成员，自动分发关闭。`0.1.0 (31)` 已完成签名上传，Apple 处理状态为 `VALID`、分发类型为 `INTERNAL_ONLY`；当前仍为 `MISSING_EXPORT_COMPLIANCE`，等待本人确认或在后台填写加密声明，尚未将构建加入个人组。下文“本人”专指 CoCo 所有者，不是代操作员工。
 
 ## 1 开始前准备
 
@@ -102,6 +102,8 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 入口为现有 [CoCo native iOS 工作流](https://github.com/ChiZhang-805/CoCo/actions/workflows/ios-native.yml)，它调用 TestFlight 子工作流；代码在 `.github/workflows/ios-testflight.yml`、`clients/ios/Archive.sh` 和 `clients/ios/TestFlight.mjs`。使用 Xcode 26.6；未签名检查为 macos-26，签名上传使用标准 macos-26-intel runner，均生成 arm64 iPhone 设备包。主入口 `validation=release`（子工作流 `mode=validate`）编译真正的 arm64 设备 Release Archive；`validation=upload` 才会读取签名材料并上传 Internal Only 构建。未签名检查通过不等于签名或 Apple 接收通过。 已完成的设备 Release 检查：[Actions 46948905419，第二次运行](https://github.com/ChiZhang-805/CoCo/actions/runs/46948905419)，提交 `6d09620`；设备归档、Bundle ID、图标、arm64 架构及 8 项分发边界测试均通过。
 
+首次签名上传已在 [Actions 46962176973，第二次运行](https://github.com/ChiZhang-805/CoCo/actions/runs/46962176973) 完成：源提交 `66ae6f2`，版本 `0.1.0 (31)`，签名归档、身份与 arm64 检查、两次接收人检查和 Apple 上传均通过。处理完成不代表已分发或通过真机验收。
+
 先在 **CoCo 仓库 → Settings → Environments → testflight** 配置下列 Secrets（不是 NAVA 仓库，也不是公开文件）：
 
 | Secret 名称 | 内容 |
@@ -132,8 +134,10 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
    ```powershell
    & 'C:\Program Files\Git\usr\bin\openssl.exe' x509 -inform DER -in CoCo-Distribution.cer -out CoCo-Distribution.pem
-   & 'C:\Program Files\Git\usr\bin\openssl.exe' pkcs12 -export -inkey CoCo-Distribution.key -in CoCo-Distribution.pem -out CoCo-Distribution.p12
+   & 'C:\Program Files\Git\usr\bin\openssl.exe' pkcs12 -export -inkey CoCo-Distribution.key -in CoCo-Distribution.pem -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -iter 100000 -out CoCo-Distribution-Apple.p12
    ```
+
+   OpenSSL 3 默认导出的 PBES2 / SHA-256 P12 在本次 Mac 导入时返回 MAC verification failed；原密码已在本机验证。云端改用上述 Apple 兼容容器，保留随机强密码与受限目录权限；当前实际上传证书包是 `CoCo-Distribution-Apple.p12`。这只改变签名材料的封装，不改变证书、私钥或 App 的加密功能。
 
 4. Apple Developer → Profiles → **+ → Distribution → App Store Connect**，App ID 选择 `com.chizhang.cocobot`，证书选择上一步对应的 Apple Distribution，名称可用 `CoCo App Store`；生成并下载 `.mobileprovision`。不要选择 NAVA、Development 或 Ad Hoc 描述文件。
 5. 将 `.p12` 和 `.mobileprovision` 的 Base64 保存到对应 Secrets；原始文件和私钥妥善保管。可以在本机用 `[Convert]::ToBase64String([IO.File]::ReadAllBytes('实际文件路径')) | Set-Clipboard` 后粘贴进 GitHub Secret；不要把编码结果输出到聊天、日志或仓库。`.p8` 使用原文，不做 Base64。
@@ -166,6 +170,8 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 依据：[Apple 归档和分发教程](https://developer.apple.com/tutorials/develop-in-swift/test-your-beta-app)；[Xcode 分发与 Validate App](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases)；[Internal Only 限制](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)。
 
 ## 7 构建处理后只分发给本人
+
+本次构建仅使用 Apple 系统文件保护、语音和文件接口，未引入自带加密算法或第三方加密依赖；参照 [Apple 加密文档要求](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/)，系统内置加密不需额外提交加密文档。`usesNonExemptEncryption=false` 的外部声明当前等待本人明确确认，尚未提交；后续引入新的加密 SDK、算法或协议必须重新判断。
 
 1. 回到 **Apps → CoCo → TestFlight → iOS**，打开刚上传的构建号，等到处理完成。
 2. 如显示 **Missing Compliance**，点击 **Manage**，依据本次二进制实际使用的加密功能回答问题或提交所需材料。不能因为是内部测试就跳过，也不要为了消除提示擅自将加密声明改成 false。
