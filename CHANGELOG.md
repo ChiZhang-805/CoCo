@@ -89,6 +89,11 @@
 ## iOS 客户端
 
 ### 2026-12-03 · 未发布 · 进行中
+- 配：CoCo 独立上传 API 凭据和唯一测试者信息已写入本仓库 testflight 环境 Secrets；未写入公开源码。Apple API 实时校验 App 归属，当前零组、零测试人员。
+- 配：本机专用凭据目录限制为当前用户和 SYSTEM；已生成加密的独立分发私钥及已验证的 CSR，等待账户持有人签发分发证书，尚未具备完整上传签名材料。
+- 验：修正后的设备归档重跑因 GitHub macOS arm64 runner 容量不足、未分配执行节点而取消，已申请重跑；不能将此结果视为代码通过或上传完成。
+
+### 2026-12-03 · 未发布 · 进行中
 - 改：工程、UI 测试及模拟器命令同步已注册的 `com.chizhang.cocobot`，设置 Team `P9N6YYZ7Y9`；关联本人创建的 App Store Connect 记录 `6842136608`。
 - 增：`ios-testflight.yml` 与 `Archive.sh` 提供云端设备 Release 检查和手动 Internal Only 上传；签名材料仅从 CoCo 的 testflight 环境读取。
 - 增：上传前两次核对 App 归属、全部组、App 测试者和旧构建单独测试者，非本人、外部组/公开链接、重复构建号或查询失败时停止；补充 Windows 配置步骤。

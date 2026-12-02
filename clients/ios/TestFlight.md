@@ -2,7 +2,7 @@
 
 目标：NAVA 的现有内部测试人员继续只测试 NAVA；CoCo 首批只分发给项目所有者本人。先检查 App 访问权限与全部 TestFlight 入口，再上传 CoCo；构建处理完成后再次核对接收范围，最后由本人安装。
 
-本文供本人或受委托员工逐步执行。App 已由本人创建；本人已确认其他成员只访问 NAVA，CoCo 测试组尚未创建。签名及实际上传尚未完成，后台名单仍需通过上传前检查。下文“本人”专指 CoCo 所有者，不是代操作员工。
+本文供本人或受委托员工逐步执行。App 已由本人创建；本人已确认其他成员只访问 NAVA，CoCo 测试组尚未创建。API 凭据已配置并完成实时查询，当前 CoCo 为零组、零测试人员；分发证书、描述文件及实际上传尚未完成，每次上传仍需重新检查。下文“本人”专指 CoCo 所有者，不是代操作员工。
 
 ## 1 开始前准备
 
@@ -118,11 +118,11 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 1. **App Store Connect → 用户和访问 → 集成 → App Store Connect API → Team Keys**，新建 `CoCo TestFlight`，采用满足上传与 TestFlight 查询的 Developer 角色。若尚未启用 API，由账户持有人申请访问。下载 `.p8` 并妥善保管，仅能下载一次；把它和 Key ID / Issuer ID 放入上述 CoCo Secrets，不发到聊天。Team API Key 的角色作用于团队，不能把这个名称当成 Apple 层面的单 App 权限；脚本固定核对 CoCo App ID 和 Bundle ID，不读取或修改 NAVA 测试组。
 2. 准备 Apple Distribution 证书及其私钥。只有 `.cer` 文件不能签名。已有获准用于 CoCo 的可导出证书时可由持有人导出 `.p12`；不要假定能从 NAVA 的 GitHub Secrets 读回私钥，也不要撤销 NAVA 正在使用的证书。
-3. 若需在 Windows 新建证书，可用 Git 自带 OpenSSL，在 `Q:\CodexData\Temp\CoCo-Signing` 生成加密私钥和 CSR（不要放进源码目录）。下列命令由本人在 PowerShell 执行，密码由 OpenSSL 交互输入：
+3. 若需在 Windows 新建证书，可用 Git 自带 OpenSSL，在 `Q:\CodexData\Credentials\Apple\CoCo` 生成加密私钥和 CSR（不要放进源码目录）。下列命令由本人在 PowerShell 执行，密码由 OpenSSL 交互输入：
 
    ```powershell
-   New-Item -ItemType Directory -Force 'Q:\CodexData\Temp\CoCo-Signing' | Out-Null
-   Set-Location 'Q:\CodexData\Temp\CoCo-Signing'
+   New-Item -ItemType Directory -Force 'Q:\CodexData\Credentials\Apple\CoCo' | Out-Null
+   Set-Location 'Q:\CodexData\Credentials\Apple\CoCo'
    if (Test-Path -LiteralPath CoCo.key) { throw 'CoCo.key already exists; preserve it and reuse its CSR.' }
    & 'C:\Program Files\Git\usr\bin\openssl.exe' req -new -newkey rsa:2048 -keyout CoCo.key -out CoCo.certSigningRequest -subj '/CN=CoCo Distribution'
    ```
