@@ -235,7 +235,7 @@ final class CoCoUITests: XCTestCase {
         capture("project-reference-notes")
         restored.buttons["project-note"].tap()
         XCTAssertTrue((restored.textViews["note-text"].value as? String ?? "").contains("east gate"))
-        restored.buttons["Cancel"].tap()
+        restored.navigationBars["Reference note"].buttons["Cancel"].tap()
         XCTAssertTrue(restored.buttons["keep-note"].waitForNonExistence(timeout: 10))
         restored.buttons["save-project"].tap()
         XCTAssertTrue(restored.buttons["save-project"].waitForNonExistence(timeout: 10))
