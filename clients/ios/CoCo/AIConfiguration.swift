@@ -26,13 +26,14 @@ final class AISettings {
     private(set) var configuration: AIConfiguration
     private var hasSavedKey = false
     private let defaults: UserDefaults
-    private let storageKey = "ai.configuration.v1"
+    private let storageKey: String
     private let service: String
 
-    init() {
+    init(ownerID: UUID) {
         let testing = ProcessInfo.processInfo.arguments.contains("--ui-testing")
         defaults = testing ? UserDefaults(suiteName: "com.chizhang.cocobot.ui-tests")! : .standard
-        service = testing ? "com.chizhang.cocobot.ai-test" : "com.chizhang.cocobot.ai"
+        storageKey = "ai.configuration.v1." + ownerID.uuidString
+        service = (testing ? "com.chizhang.cocobot.ai-test." : "com.chizhang.cocobot.ai.") + ownerID.uuidString
         if testing && ProcessInfo.processInfo.arguments.contains("--reset") { defaults.removeObject(forKey: storageKey) }
         configuration = defaults.data(forKey: storageKey).flatMap { try? JSONDecoder().decode(AIConfiguration.self, from: $0) } ?? AIConfiguration()
         hasSavedKey = (try? self.key()) != nil
@@ -48,7 +49,7 @@ final class AISettings {
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         guard status == errSecSuccess, let data = result as? Data,
               let value = String(data: data, encoding: .utf8), !value.isEmpty else {
-            throw AIError.configuration("Add your API key in Settings → AI connection.")
+            throw AIError.configuration("Add your API key in Profile → AI connection.")
         }
         return value
     }

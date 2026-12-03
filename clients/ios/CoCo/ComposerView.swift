@@ -121,7 +121,7 @@ struct ComposerView: View {
                 Text("\(project.name) · \((project.notes ?? []).filter(\.isEnabled).count) reference notes enabled")
                     .font(.caption2).foregroundStyle(Color("SecondaryText")).lineLimit(2)
             }
-            Text(store.currentChat.attachments.isEmpty ? ((ai.configuration.enabled ? ai.isReady : account.isReady) ? "AI · Recent context only · Check important details" : "On this iPhone · AI not connected") : "\(store.currentChat.attachments.count)/4 files · Extract text to send")
+            Text(store.currentChat.attachments.isEmpty ? ((ai.configuration.enabled ? ai.isReady : account.isReady) ? "AI · Recent context only · Check important details" : "Model unavailable · Open Profile") : "\(store.currentChat.attachments.count)/4 files · Extract text to send")
                 .font(.caption2).foregroundStyle(Color("SecondaryText"))
                 .frame(maxWidth: .infinity)
         }
@@ -170,7 +170,6 @@ struct ComposerView: View {
             Button("Choose File…", systemImage: "folder") { focused = false; filesPresented = true }.disabled(store.currentChat.attachments.count >= 4)
             Divider()
             Button("Prompt shortcuts", systemImage: "text.bubble") { focused = false; promptsPresented = true }
-            Button("Demo Receipt", systemImage: "doc.text") { addDemoReceipt() }.disabled(store.currentChat.attachments.count >= 4)
         } label: {
             Label("Add attachment", systemImage: "plus").labelStyle(.iconOnly).font(.system(size: 20)).frame(width: 44, height: 44)
         }
@@ -191,16 +190,6 @@ struct ComposerView: View {
         }
         .padding(12).background(Color("Surface"), in: .rect(cornerRadius: 20))
         .accessibilityIdentifier("microphone-error")
-    }
-
-    private func addDemoReceipt() {
-        let chatID = store.selectedChatID
-        importing = true
-        Task {
-            defer { importing = false }
-            do { store.addAttachment(try await AttachmentStorage.shared.demoReceipt(), to: chatID) }
-            catch { importIssue = error.localizedDescription }
-        }
     }
 
     private func toggleSpeech() {

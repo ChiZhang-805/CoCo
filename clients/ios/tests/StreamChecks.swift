@@ -85,6 +85,14 @@ import Foundation
         try expect(restoredChat.selectedReplyStyle.resolved(fallback: "Concise") == "Detailed", "Per-chat style survives persistence and overrides global setting")
         try expect(RefineAction.translate.instruction(language: "  French  ").contains("into French."), "Translation instruction trims language")
         try expect(RefineAction.steps.instruction().contains("Do not invent"), "Refinement does not claim task execution")
+        try expect(AuthFailure(code: "invalid_credentials", status: 400).localizedDescription.contains("Email or password"), "Authentication errors do not mention model keys")
+        try expect(AuthFailure(code: "email_not_confirmed", status: 400).localizedDescription.contains("Confirm"), "Email confirmation is actionable")
+        try expect(AuthFailure(code: "refresh_token_not_found", status: 400).endsSession, "Expired refresh returns to sign-in")
+        var legacy = Conversation()
+        legacy.draft = "Keep my own draft"
+        legacy.messages = [ChatMessage(id: UUID(), role: .user, text: "Real question", createdAt: .now), ChatMessage(id: UUID(), role: .assistant, text: "Canned", createdAt: .now, source: "local"), ChatMessage(id: UUID(), role: .assistant, text: "Simulated", createdAt: .now, taskID: UUID()), ChatMessage(id: UUID(), role: .assistant, text: "Actual response", createdAt: .now, source: "ai", generationState: "complete")]
+        let clean = ChatArchive(conversations: [legacy]).restoredChats()[0]
+        try expect(clean.messages.map(\.text) == ["Real question", "Actual response"] && clean.draft == legacy.draft, "Migration removes synthetic messages and retains real text")
         print("PASS: templates, quoted context, note privacy/budgets, agenda/DST, legacy persistence, checklist and SSE")
     }
 }

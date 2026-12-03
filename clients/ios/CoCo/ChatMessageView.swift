@@ -17,7 +17,6 @@ struct ChatMessageView: View {
     let message: ChatMessage
     let chatID: UUID
 
-    private var task: TaskRecord? { store.tasks.first { $0.id == message.taskID } }
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -27,14 +26,13 @@ struct ChatMessageView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "sparkle").foregroundStyle(Color("AccentColor")).accessibilityHidden(true)
                         Text("CoCo").font(.subheadline.weight(.semibold))
-                        if task != nil { Text("Demo").font(.caption).foregroundStyle(Color("SecondaryText")) }
                         if let model = message.model { Text(model).font(.caption).foregroundStyle(Color("SecondaryText")) }
                         if message.isSaved == true { Image(systemName: "bookmark.fill").font(.caption).accessibilityLabel("Saved") }
                     }
                 }
                 if let reference = message.reference { ReferenceView(reference: reference) }
-                if task?.status != .processing && !message.text.isEmpty {
-                    MarkdownMessageView(text: task?.status == .cancelled ? "Demo stopped. Nothing was ordered." : message.text)
+                if !message.text.isEmpty {
+                    MarkdownMessageView(text: message.text)
                 }
                 if message.generationState == "streaming" {
                     HStack(spacing: 8) {
@@ -47,7 +45,7 @@ struct ChatMessageView: View {
                     Button("Retry reply", systemImage: "arrow.clockwise") { store.retryReply(message, settings: ai, account: account) }
                         .disabled(!(ai.configuration.enabled ? ai.isReady : account.isReady) || store.generatingChatID != nil).frame(minHeight: 44).font(.footnote)
                 }
-                if !message.text.isEmpty && task?.status != .processing {
+                if !message.text.isEmpty {
                     Menu("Message actions", systemImage: "ellipsis") {
                         Button("Read message", systemImage: "doc.text.magnifyingglass") { readingMessage = true }
                         Button("Refine message…", systemImage: "wand.and.stars") { refiningMessage = true }
@@ -78,12 +76,7 @@ struct ChatMessageView: View {
                     }
                 }
                 ForEach(message.attachments) { file in AttachmentChip(file: file) }
-                if let task {
-                    if task.status == .processing { PreparationView(task: task) }
-                    else { TaskCardView(task: task) }
-                }
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: task?.status)
             .padding(message.role == .user ? 14 : 0)
             .background(message.role == .user ? Color("Surface") : Color.clear, in: .rect(cornerRadius: 22))
             if message.role == .assistant { Spacer(minLength: 0) }

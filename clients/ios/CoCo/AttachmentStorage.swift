@@ -35,8 +35,4 @@ actor AttachmentStorage {
         return ChatAttachment(id: id, name: name, storedName: filename, byteCount: data.count, contentType: type.identifier)
     }
 
-    func demoReceipt() throws -> ChatAttachment {
-        let text = "CoCo — DEMO RECEIPT\nBoba milk tea · Regular\nStudent Center → Library entrance\nDemo total: CNY 18\nNot a purchase. No payment or merchant confirmation.\n"
-        return try save(Data(text.utf8), name: "Demo receipt.txt", type: .plainText)
-    }
 }

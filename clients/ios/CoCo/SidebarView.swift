@@ -15,7 +15,7 @@ struct SidebarView: View {
 
     private var chats: [Conversation] {
         store.conversations.filter { chat in
-            !chat.isEmpty && ((chat.archivedAt != nil) == archivedOnly) && (projectID == nil || chat.projectID == projectID) && (!tasksOnly || !chat.taskIDs.isEmpty) && (query.isEmpty ||
+            !chat.isEmpty && ((chat.archivedAt != nil) == archivedOnly) && (projectID == nil || chat.projectID == projectID) && (!tasksOnly || store.followUps.contains { $0.chatID == chat.id }) && (query.isEmpty ||
                 chat.title.localizedStandardContains(query) || chat.draft.localizedStandardContains(query) || chat.attachments.contains { $0.name.localizedStandardContains(query) } || chat.messages.contains { $0.text.localizedStandardContains(query) || $0.attachments.contains { $0.name.localizedStandardContains(query) } })
         }.sorted { $0.updatedAt > $1.updatedAt }
     }
@@ -171,14 +171,8 @@ struct SidebarView: View {
                             .font(.callout.weight(chat.id == store.selectedChatID ? .semibold : .regular))
                             .foregroundStyle(.primary)
                             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                        if let task = store.tasks.first(where: { chat.taskIDs.contains($0.id) }) {
-                            HStack(spacing: 6) {
-                                if task.status == .processing { ActivityDots() }
-                                else { Image(systemName: "checklist").accessibilityHidden(true) }
-                                Text(task.status.title)
-                            }
-                                .font(.caption)
-                                .foregroundStyle(Color("SecondaryText"))
+                        if store.followUps.contains(where: { $0.chatID == chat.id && $0.completedAt == nil }) {
+                            Label("Follow-up", systemImage: "checklist").font(.caption).foregroundStyle(Color("SecondaryText"))
                         } else if !chat.draft.isEmpty || !chat.attachments.isEmpty {
                             Text("Draft").font(.caption).foregroundStyle(Color("SecondaryText"))
                         }
@@ -201,31 +195,8 @@ struct SidebarView: View {
             Divider()
             Button("Library", systemImage: "books.vertical", action: openLibrary)
                 .font(.callout).frame(minHeight: 44).accessibilityIdentifier("open-library")
-            HStack(spacing: 8) {
-                Button(action: openDevice) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "dot.radiowaves.left.and.right")
-                            .font(.system(size: 19))
-                            .foregroundStyle(Color("SecondaryText"))
-                            .frame(width: 24)
-                            .accessibilityHidden(true)
-                        Text("Your CoCo").font(.callout)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-                }
-                .foregroundStyle(.primary)
-                Button(action: openSettings) {
-                    Label("Settings", systemImage: "gearshape")
-                        .labelStyle(.iconOnly)
-                        .font(.system(size: 19))
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .foregroundStyle(Color("SecondaryText"))
-                .accessibilityIdentifier("sidebar-settings")
-            }
+            Button("Profile", systemImage: "person.crop.circle", action: openSettings)
+                .font(.callout).frame(minHeight: 44).accessibilityIdentifier("sidebar-settings")
             Text("Chats on this iPhone")
                 .font(.caption2)
                 .foregroundStyle(Color("SecondaryText"))

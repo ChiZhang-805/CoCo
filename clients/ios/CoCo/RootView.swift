@@ -14,17 +14,14 @@ struct RootView: View {
     @State private var libraryPresented = false
     @State private var searchPresented = false
     @State private var outlinePresented = false
-    @State private var editingProject: ChatProject?
+    @State private var chatSettingsPresented = false
     @State private var devicePresented = false
-    @State private var renaming = false
-    @State private var deleting = false
-    @State private var proposedTitle = ""
 
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 NavigationStack {
-                    AskView(isObscured: sidebarShown || renaming || deleting || settingsPresented || devicePresented || libraryPresented || searchPresented || outlinePresented)
+                    AskView(isObscured: sidebarShown || chatSettingsPresented || settingsPresented || devicePresented || libraryPresented || searchPresented || outlinePresented)
                         .navigationTitle("CoCo")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
@@ -35,37 +32,11 @@ struct RootView: View {
                             ToolbarItem(placement: .topBarTrailing) {
                                 Menu("Chat options", systemImage: "ellipsis") {
                                     Button("New Chat", systemImage: "square.and.pencil") { speech.stop(); store.newChat() }
-                                    Button("Rename Chat…", systemImage: "pencil") { proposedTitle = store.currentChat.title; renaming = true }
-                                        .disabled(store.currentChat.isEmpty)
-                                    Button(store.currentChat.isPinned ? "Unpin Chat" : "Pin Chat", systemImage: "pin") { store.togglePin() }
-                                        .disabled(store.currentChat.isEmpty)
-                                    if let project = store.projects.first(where: { $0.id == store.currentChat.projectID }) {
-                                        Button("Project context…", systemImage: "doc.text") { editingProject = project }
-                                    }
-                                    Menu("Project", systemImage: "folder") {
-                                        Button("No project") { store.assignProject(nil) }
-                                        ForEach(store.projects) { project in Button(project.name) { store.assignProject(project.id) } }
-                                    }
-                                    Button(store.currentChat.archivedAt == nil ? "Archive Chat" : "Restore Chat", systemImage: "archivebox") { store.toggleArchive() }.disabled(store.currentChat.isEmpty)
-                                    ShareLink(item: store.exportText) { Label("Export Chat", systemImage: "square.and.arrow.up") }
+                                    Button("Find in Chat", systemImage: "magnifyingglass") { searchPresented = true }
+                                        .disabled(store.currentChat.messages.isEmpty)
                                     Button("Chat outline", systemImage: "list.bullet") { outlinePresented = true }
                                         .disabled(store.currentChat.messages.isEmpty)
-                                    Menu("Reply style", systemImage: "textformat.size") {
-                                        ForEach(ReplyStyle.allCases) { style in
-                                            Button { store.setReplyStyle(style) } label: {
-                                                if store.currentChat.selectedReplyStyle == style { Label(style.rawValue, systemImage: "checkmark") }
-                                                else { Text(style.rawValue) }
-                                            }
-                                        }
-                                    }
-                                    Button("Find in Chat", systemImage: "magnifyingglass") { searchPresented = true }
-                                    if let parentID = store.currentChat.parentChatID, store.conversations.contains(where: { $0.id == parentID }) {
-                                        Button("Original Chat", systemImage: "arrow.uturn.backward") { store.openMessage(chatID: parentID, messageID: store.currentChat.parentMessageID) }
-                                    }
-                                    Button("Library", systemImage: "books.vertical") { libraryPresented = true }
-                                    Divider()
-                                    Button("Delete Chat…", systemImage: "trash", role: .destructive) { deleting = true }
-                                        .disabled(store.currentChat.isEmpty || store.currentTask != nil)
+                                    Button("Chat settings", systemImage: "slider.horizontal.3") { chatSettingsPresented = true }
                                 }
                                 .accessibilityIdentifier("chat-options")
                             }
@@ -111,7 +82,7 @@ struct RootView: View {
             .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: sidebarShown)
         }
         .sheet(isPresented: $outlinePresented) { ChatOutlineView(chatID: store.selectedChatID) }
-        .sheet(item: $editingProject) { ProjectEditor(project: $0) }
+        .sheet(isPresented: $chatSettingsPresented) { ChatSettingsView() }
         .sheet(isPresented: $searchPresented) { ChatSearchView(chatID: store.selectedChatID) }
         .sheet(isPresented: $libraryPresented) { LibraryView() }
         .sheet(isPresented: $settingsPresented) { SettingsView() }
@@ -121,21 +92,9 @@ struct RootView: View {
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { devicePresented = false } } }
             }
         }
-        .alert("Rename chat", isPresented: $renaming) {
-            TextField("Chat name", text: $proposedTitle)
-            Button("Save") { store.renameChat(proposedTitle) }
-            Button("Cancel", role: .cancel) { }
-        }
-        .confirmationDialog("Delete this chat and its local attachments?", isPresented: $deleting, titleVisibility: .visible) {
-            Button("Delete chat", role: .destructive) { speech.stop(); store.deleteChat() }
-        }
         .alert("Couldn’t complete the change", isPresented: Binding(
             get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } }
         )) { Button("OK") { store.errorMessage = nil } } message: { Text(store.errorMessage ?? "") }
-        .task { await account.restore() }
-        .task(id: store.activeTask?.id) {
-            if let id = store.activeTask?.id { await store.finishPreparation(id: id) }
-        }
         .onChange(of: notifications.pending, initial: true) { _, value in
             guard let value else { return }
             sidebarShown = false; outlinePresented = false; libraryPresented = false; searchPresented = false; settingsPresented = false; devicePresented = false
@@ -143,8 +102,7 @@ struct RootView: View {
             notifications.pending = nil
         }
         .task(id: phase) {
-            if phase == .active { store.refresh() }
-            else if phase == .background { speech.stop(); reading.stop(); store.stopGeneration(); store.saveDraft() }
+            if phase == .background { speech.stop(); reading.stop(); store.stopGeneration(); store.saveDraft() }
         }
     }
 

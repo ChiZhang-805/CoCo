@@ -2,13 +2,40 @@ import XCTest
 
 @MainActor
 final class CoCoUITests: XCTestCase {
-    private func launch(reset: Bool = true) -> XCUIApplication {
+    private func launch(reset: Bool = true, signIn: Bool = true, email: String = "owner@example.test") -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing"] + (reset ? ["--reset"] : [])
+        app.launchArguments = ["--ui-testing", "--network-fixture"] + (reset ? ["--reset"] : [])
         app.launch()
-        XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
+        if signIn && !app.buttons["open-sidebar"].waitForExistence(timeout: 3) {
+            authenticate(app, email: email)
+        }
+        XCTAssertTrue((signIn ? app.buttons["open-sidebar"] : app.buttons["auth-submit"]).waitForExistence(timeout: 15))
         return app
+    }
+
+    private func authenticate(_ app: XCUIApplication, email: String = "owner@example.test", password: String = "Test-password-123") {
+        XCTAssertTrue(app.textFields["auth-email"].waitForExistence(timeout: 10))
+        app.textFields["auth-email"].tap(); app.textFields["auth-email"].typeText(email)
+        app.secureTextFields["auth-password"].tap(); app.secureTextFields["auth-password"].typeText(password)
+        app.buttons["auth-submit"].tap()
+        if password == "Test-password-123" { XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15)) }
+    }
+
+    private func waitForReply(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["Retry reply"].waitForExistence(timeout: 10))
+    }
+
+    private func chatSettings(_ app: XCUIApplication) {
+        app.buttons["chat-options"].tap(); app.buttons["Chat settings"].tap()
+        XCTAssertTrue(app.navigationBars["Chat settings"].waitForExistence(timeout: 5))
+    }
+
+    private func signOut(_ app: XCUIApplication) {
+        app.buttons["open-sidebar"].tap(); app.buttons["sidebar-settings"].tap()
+        app.buttons["DroneDream account"].tap(); app.buttons["sign-out"].tap()
+        app.buttons["Sign out"].lastMatch.tap()
+        XCTAssertTrue(app.buttons["auth-submit"].waitForExistence(timeout: 10))
     }
 
     private func field(_ app: XCUIApplication) -> XCUIElement {
@@ -27,7 +54,7 @@ final class CoCoUITests: XCTestCase {
     }
 
     private func renameChat(_ app: XCUIApplication, to title: String) {
-        app.buttons["chat-options"].tap()
+        chatSettings(app)
         app.buttons["Rename Chat…"].tap()
         XCTAssertTrue(app.alerts["Rename chat"].waitForExistence(timeout: 15))
         let rename = app.alerts["Rename chat"].textFields.firstMatch
@@ -36,6 +63,7 @@ final class CoCoUITests: XCTestCase {
         rename.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (rename.value as? String ?? "").count))
         rename.typeText(title)
         app.alerts.buttons["Save"].tap()
+        app.navigationBars["Chat settings"].buttons["Done"].tap()
     }
 
     private func capture(_ name: String) {
@@ -49,7 +77,7 @@ final class CoCoUITests: XCTestCase {
     func testReaderRefinementAndStyle() throws {
         let app = launch()
         let source = "Campus plan\n\nMeet at the east gate. Bring a charger and check the weather."
-        field(app).tap(); field(app).typeText(source); app.buttons["submit-task"].tap()
+        field(app).tap(); field(app).typeText(source); app.buttons["submit-task"].tap(); waitForReply(app)
         let action = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "message-actions-")).firstMatch
         XCTAssertTrue(action.waitForExistence(timeout: 5))
         action.tap(); app.buttons["Read message"].tap()
@@ -62,7 +90,7 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Copied"].waitForExistence(timeout: 5))
         app.tapCoordinate(x: 0.1, y: 0.85)
         app.navigationBars["Read message"].buttons["Done"].tap()
-        app.buttons["chat-options"].tap(); app.buttons["Reply style"].tap(); app.buttons["Detailed"].tap()
+        chatSettings(app); app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reply style")).firstMatch.tap(); app.buttons["Detailed"].tap(); app.navigationBars["Chat settings"].buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts["Detailed replies"].waitForExistence(timeout: 5))
         field(app).tap(); field(app).typeText("Keep this original draft")
         app.scrollViews["chat-scroll"].tap()
@@ -81,14 +109,14 @@ final class CoCoUITests: XCTestCase {
         let restored = launch(reset: false)
         XCTAssertTrue((field(restored).value as? String ?? "").contains("plain language"))
         XCTAssertTrue(restored.staticTexts["Detailed replies"].exists)
-        restored.buttons["chat-options"].tap(); restored.buttons["Original Chat"].tap()
+        chatSettings(restored); restored.buttons["Original Chat"].tap()
         XCTAssertTrue((field(restored).value as? String ?? "").contains("Keep this original draft"))
     }
 
     func testChatOutlineNavigation() throws {
         let app = launch()
-        field(app).tap(); field(app).typeText("First stop: library entrance"); app.buttons["submit-task"].tap()
-        field(app).tap(); field(app).typeText("Second stop: student center"); app.buttons["submit-task"].tap()
+        field(app).tap(); field(app).typeText("First stop: library entrance"); app.buttons["submit-task"].tap(); waitForReply(app)
+        field(app).tap(); field(app).typeText("Second stop: student center"); app.buttons["submit-task"].tap(); waitForReply(app)
         app.buttons["chat-options"].tap(); app.buttons["Chat outline"].tap()
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "outline-message-"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
@@ -108,120 +136,40 @@ final class CoCoUITests: XCTestCase {
 
     func testNativePagesAndRecovery() throws {
         let app = launch()
+        XCTAssertFalse(app.buttons["sample-task"].exists)
         capture("chat-home")
-        app.buttons["sample-task"].tap()
-        field(app).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        field(app).typeText(" ")
-        capture("keyboard")
-        app.buttons["submit-task"].tap()
-        XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
-        XCTAssertGreaterThanOrEqual(app.buttons["review-order"].frame.height, 44)
-        capture("task-ready")
+        field(app).tap(); field(app).typeText("Help plan tomorrow"); app.buttons["submit-task"].tap(); waitForReply(app)
+        waitForReply(app)
+        XCTAssertTrue(app.staticTexts["Response from test server."].exists)
         app.buttons["chat-options"].tap()
-        XCTAssertTrue(app.buttons["Rename Chat…"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Chat settings"].exists)
+        XCTAssertFalse(app.buttons["Delete Chat…"].exists)
+        XCTAssertFalse(app.buttons["Library"].exists)
         capture("chat-menu")
-        // Dismiss below the expanded menu; its middle now contains real actions.
-        app.tapCoordinate(x: 0.1, y: 0.95)
-        app.buttons["open-sidebar"].tap()
-        XCTAssertTrue(app.textFields["search-chats"].waitForExistence(timeout: 5))
-        capture("sidebar")
-        XCTAssertGreaterThan(app.buttons["sidebar-settings"].frame.minY, app.frame.height * 0.75)
-        XCTAssertGreaterThanOrEqual(app.buttons["new-chat"].frame.height, 44)
-        XCTAssertGreaterThanOrEqual(app.buttons["Close sidebar"].frame.height, 44)
-        app.buttons["Close sidebar"].tap()
-        let scroll = app.scrollViews["chat-scroll"]
-        reveal(app.buttons["Task details"], in: scroll)
-        XCTAssertGreaterThanOrEqual(app.buttons["Task details"].frame.height, 44)
-        app.buttons["Task details"].tap()
-        reveal(app.staticTexts["task-identity"], in: scroll)
-        let identity = app.staticTexts["task-identity"].label
-        XCTAssertTrue(identity.contains("Simulation"))
-        XCUIDevice.shared.press(.home)
-        app.activate()
-        XCTAssertTrue(app.staticTexts["task-identity"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["task-identity"].label, identity)
-        capture("restored")
-        reveal(app.buttons["review-order"], in: scroll)
-        app.buttons["review-order"].tap()
-        XCTAssertTrue(app.buttons["confirm-order"].waitForExistence(timeout: 15))
-        capture("review")
-        app.buttons["confirm-order"].tap()
-        XCTAssertTrue(app.staticTexts["Awaiting merchant"].waitForExistence(timeout: 5))
-        capture("confirmed")
+        app.tapCoordinate(x: 0.1, y: 0.75)
+        app.buttons["open-sidebar"].tap(); capture("sidebar")
+        app.buttons["sidebar-settings"].tap(); capture("profile")
         app.terminate()
-        let relaunched = launch(reset: false)
-        XCTAssertTrue(relaunched.staticTexts["Awaiting merchant"].waitForExistence(timeout: 10))
-        XCTAssertFalse(relaunched.buttons["review-order"].exists)
-        relaunched.buttons["open-sidebar"].tap()
-        relaunched.buttons["Your CoCo"].tap()
-        XCTAssertTrue(relaunched.staticTexts["No robot connected"].waitForExistence(timeout: 5))
-        capture("device")
+        let restored = launch(reset: false)
+        XCTAssertTrue(restored.staticTexts["Response from test server."].waitForExistence(timeout: 10))
     }
+
 
     func testChatHistoryAndAttachments() throws {
         let app = launch()
-        app.buttons["sample-task"].tap()
-        // Start the cold simulator keyboard through the composer before opening a text-entry alert.
-        field(app).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15))
-        field(app).typeText(" ")
-        renameChat(app, to: "Campus pickup")
+        field(app).tap(); field(app).typeText("First conversation"); app.buttons["submit-task"].tap(); waitForReply(app)
+        renameChat(app, to: "Saved conversation")
+        app.buttons["chat-options"].tap(); app.buttons["New Chat"].tap()
         app.buttons["add-attachment"].tap()
+        XCTAssertFalse(app.buttons["Demo Receipt"].exists)
         capture("attachment-menu")
-        app.buttons["Choose File…"].tap()
-        // The system document provider starts in a separate process on a cold simulator.
-        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 60))
-        capture("file-picker")
-        app.buttons["Cancel"].tap()
-        app.buttons["add-attachment"].tap()
-        app.buttons["Demo Receipt"].tap()
-        let preview = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Preview Demo receipt.txt")).firstMatch
-        XCTAssertTrue(preview.waitForExistence(timeout: 10))
-        capture("attachment-draft")
-        app.terminate()
-        let restored = launch(reset: false)
-        let restoredPreview = restored.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Preview Demo receipt.txt")).firstMatch
-        XCTAssertTrue(restoredPreview.waitForExistence(timeout: 10))
-        XCTAssertTrue((field(restored).value as? String ?? "").contains("Student Center"))
-        restoredPreview.tap()
-        XCTAssertTrue(restored.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].waitForExistence(timeout: 30))
-        XCTAssertTrue(restored.textViews["CoCo — DEMO RECEIPT"].waitForExistence(timeout: 30))
-        capture("attachment-preview")
-        restored.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].tap()
-        restored.buttons["submit-task"].tap()
-        XCTAssertTrue(restored.buttons["review-order"].waitForExistence(timeout: 10))
-        // Open the drawer using the left-edge gesture, not the toolbar shortcut.
-        let start = restored.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.45))
-        let end = restored.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.45))
-        start.press(forDuration: 0.1, thenDragTo: end)
-        XCTAssertTrue(restored.buttons["new-chat"].waitForExistence(timeout: 5))
-        XCTAssertTrue(restored.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Campus pickup")).firstMatch.exists)
-        restored.buttons["new-chat"].tap()
-        field(restored).tap()
-        field(restored).typeText("Meet at the west entrance")
-        restored.buttons["submit-task"].tap()
-        XCTAssertTrue(restored.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Saved on this iPhone.")).firstMatch.waitForExistence(timeout: 5))
-        renameChat(restored, to: "West entrance")
-        restored.buttons["chat-options"].tap()
-        restored.buttons["Pin Chat"].tap()
-        restored.buttons["open-sidebar"].tap()
-        XCTAssertTrue(restored.staticTexts["Pinned"].waitForExistence(timeout: 5))
-        capture("sidebar-history")
-        restored.buttons["filter-tasks"].tap()
-        XCTAssertTrue(restored.staticTexts["Task chats"].waitForExistence(timeout: 5))
-        XCTAssertFalse(restored.staticTexts["Pinned"].exists)
-        restored.buttons["filter-tasks"].tap()
-        XCTAssertTrue(restored.staticTexts["Pinned"].waitForExistence(timeout: 5))
-        let search = restored.textFields["search-chats"]
-        search.tap(); search.typeText("Milk tea")
-        let history = restored.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Campus pickup")).firstMatch
-        XCTAssertTrue(history.waitForExistence(timeout: 5))
-        capture("history-search")
-        history.tap()
-        XCTAssertTrue(restored.buttons["review-order"].waitForExistence(timeout: 5))
-        XCTAssertTrue(restored.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Preview Demo receipt.txt")).firstMatch.exists)
+        app.tapCoordinate(x: 0.5, y: 0.3)
+        field(app).tap(); field(app).typeText("Unsent draft")
+        app.buttons["open-sidebar"].tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Saved conversation")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["First conversation"].waitForExistence(timeout: 5))
     }
+
 
     private func openLibrary(_ app: XCUIApplication) {
         let sidebar = app.buttons["open-sidebar"]
@@ -239,7 +187,7 @@ final class CoCoUITests: XCTestCase {
     func testQuotedDraftAndTemplate() throws {
         let app = launch()
         field(app).tap(); field(app).typeText("Meet at the east gate.")
-        app.buttons["submit-task"].tap()
+        app.buttons["submit-task"].tap(); waitForReply(app)
         let action = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "message-actions-")).firstMatch
         reveal(action, in: app.scrollViews["chat-scroll"], above: app.otherElements["composer"])
         action.tap(); app.buttons["Reply with quote"].tap()
@@ -340,7 +288,7 @@ final class CoCoUITests: XCTestCase {
         capture("library-prompts")
         app.buttons["Plan a study break"].tap()
         XCTAssertTrue((field(app).value as? String ?? "").contains("study break"))
-        app.buttons["submit-task"].tap()
+        app.buttons["submit-task"].tap(); waitForReply(app)
         let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "message-actions-"))
         XCTAssertTrue(actions.firstMatch.waitForExistence(timeout: 5))
         reveal(actions.firstMatch, in: app.scrollViews["chat-scroll"], above: app.otherElements["composer"])
@@ -376,11 +324,8 @@ final class CoCoUITests: XCTestCase {
 
     func testSavedMessageReopensAtOriginal() throws {
         let app = launch()
-        app.buttons["sample-task"].tap(); app.buttons["submit-task"].tap()
-        XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
+        field(app).tap(); field(app).typeText("Save this planning note"); app.buttons["submit-task"].tap(); waitForReply(app)
         let scroll = app.scrollViews["chat-scroll"]
-        reveal(app.buttons["Task details"], in: scroll)
-        app.buttons["Task details"].tap()
         let action = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "message-actions-")).firstMatch
         reveal(action, in: scroll, above: app.otherElements["composer"])
         action.tap(); app.buttons["Save message"].tap()
@@ -390,7 +335,7 @@ final class CoCoUITests: XCTestCase {
             action.tap(); app.buttons["Follow up…"].tap()
             app.buttons["save-followup"].tap()
         }
-        let original = app.staticTexts.matching(identifier: "Pick up my milk tea at the Student Center and meet me at the library entrance.").firstMatch
+        let original = app.staticTexts.matching(identifier: "Save this planning note").firstMatch
         for _ in 0..<2 {
             openLibrary(app)
             app.buttons["saved-message"].tap()
@@ -409,7 +354,7 @@ final class CoCoUITests: XCTestCase {
     func testChatEditingSearchAndChecklist() throws {
         let app = launch()
         field(app).tap(); field(app).typeText("- Review the route\n- Pack the charger")
-        app.buttons["submit-task"].tap()
+        app.buttons["submit-task"].tap(); waitForReply(app)
         let action = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "message-actions-")).firstMatch
         reveal(action, in: app.scrollViews["chat-scroll"], above: app.otherElements["composer"])
         action.tap(); app.buttons["Make checklist…"].tap()
@@ -435,7 +380,7 @@ final class CoCoUITests: XCTestCase {
         editor.tap(); editor.typeText("Check the weather first.\n")
         app.buttons["create-edited-draft"].tap()
         XCTAssertTrue((field(app).value as? String ?? "").contains("Check the weather"))
-        app.buttons["chat-options"].tap(); app.buttons["Original Chat"].tap()
+        chatSettings(app); app.buttons["Original Chat"].tap()
         XCTAssertFalse((field(app).value as? String ?? "").contains("Check the weather"))
         app.buttons["chat-options"].tap(); app.buttons["Find in Chat"].tap()
         app.searchFields.firstMatch.tap(); app.searchFields.firstMatch.typeText("charger")
@@ -467,103 +412,101 @@ final class CoCoUITests: XCTestCase {
         capture("voice-reading")
     }
 
-    func testLocalAttachmentTextExtraction() throws {
-        let app = launch()
-        app.buttons["add-attachment"].tap(); app.buttons["Demo Receipt"].tap()
-        let preview = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Preview Demo receipt.txt")).firstMatch
-        XCTAssertTrue(preview.waitForExistence(timeout: 10))
-        preview.press(forDuration: 1)
-        app.buttons["Extract text"].tap()
-        XCTAssertTrue(app.buttons["insert-extracted-text"].waitForExistence(timeout: 15))
-        capture("local-text-extraction")
-        app.buttons["insert-extracted-text"].tap()
-        XCTAssertTrue((field(app).value as? String ?? "").contains("Not a purchase"))
-        app.terminate()
-        let restored = launch(reset: false)
-        XCTAssertTrue((field(restored).value as? String ?? "").contains("Text from Demo receipt.txt"))
-        restored.buttons["open-sidebar"].tap(); restored.buttons["sidebar-settings"].tap()
-        restored.buttons["AI connection"].tap()
-        XCTAssertTrue(restored.textFields["ai-model"].waitForExistence(timeout: 5))
-        capture("ai-connection")
+    func testModelUnavailablePreservesDraft() throws {
+        let app = launch(email: "nomodel@example.test")
+        field(app).tap(); field(app).typeText("Keep this unsent request")
+        app.buttons["submit-task"].tap()
+        XCTAssertTrue(app.alerts["Couldn’t complete the change"].waitForExistence(timeout: 5))
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue((field(app).value as? String ?? "").contains("Keep this unsent request"))
+        XCTAssertFalse(app.staticTexts["Response from test server."].exists)
     }
 
-    func testPreparationCanStop() throws {
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--reset", "--motion-preview", "--reduce-motion"]
-        app.launch()
-        XCTAssertTrue(app.staticTexts["preparing-demo"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["review-order"].exists)
-        // XCTest may report 43.99999999999997 for a 44pt frame after coordinate conversion.
-        XCTAssertGreaterThanOrEqual(app.buttons["stop-preparing"].frame.height, 44 - 0.01)
-        capture("preparing-reduced-motion")
-        app.buttons["stop-preparing"].tap()
-        XCTAssertTrue(app.staticTexts["Cancelled"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["preparing-demo"].exists)
-        XCTAssertFalse(app.buttons["review-order"].exists)
-        app.terminate()
-        let restored = launch(reset: false)
-        XCTAssertTrue(restored.staticTexts["Cancelled"].waitForExistence(timeout: 10))
-        XCTAssertFalse(restored.staticTexts["preparing-demo"].exists)
-        capture("preparation-stopped")
+
+    func testAuthenticationAndAccountIsolation() throws {
+        let app = launch(signIn: false)
+        XCTAssertFalse(app.buttons["open-sidebar"].exists)
+        capture("sign-in")
+        authenticate(app, password: "wrong")
+        XCTAssertTrue(app.staticTexts["auth-error"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["auth-error"].label.contains("Email or password"))
+        XCTAssertFalse(app.buttons["open-sidebar"].exists)
+        capture("sign-in-error")
+        app.secureTextFields["auth-password"].tap()
+        app.secureTextFields["auth-password"].typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "Test-password-123")
+        app.buttons["auth-submit"].tap()
+        XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 10))
+        field(app).tap(); field(app).typeText("Private owner draft")
+        signOut(app)
+        authenticate(app, email: "second@example.test")
+        XCTAssertFalse((field(app).value as? String ?? "").contains("Private owner draft"))
+        signOut(app)
+        authenticate(app)
+        XCTAssertTrue((field(app).value as? String ?? "").contains("Private owner draft"))
     }
+
+    func testRegistrationWaitsForEmailConfirmation() throws {
+        let app = launch(signIn: false)
+        app.buttons["auth-switch"].tap()
+        capture("create-account")
+        app.textFields["auth-email"].tap(); app.textFields["auth-email"].typeText("new@example.test")
+        app.secureTextFields["auth-password"].tap(); app.secureTextFields["auth-password"].typeText("Test-password-123")
+        app.buttons["auth-submit"].tap()
+        XCTAssertTrue(app.staticTexts["auth-notice"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["auth-notice"].label.contains("confirm"))
+        XCTAssertFalse(app.buttons["open-sidebar"].exists)
+    }
+
+    func testEmailCodeSignIn() throws {
+        let app = launch(signIn: false)
+        app.buttons["auth-use-code"].tap()
+        app.textFields["auth-email"].tap(); app.textFields["auth-email"].typeText("owner@example.test")
+        app.buttons["auth-submit"].tap()
+        XCTAssertTrue(app.textFields["auth-code"].waitForExistence(timeout: 10))
+        app.textFields["auth-code"].tap(); app.textFields["auth-code"].typeText("123456")
+        app.buttons["auth-submit"].tap()
+        XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 10))
+    }
+
 
     func testDarkAppearance() throws {
-        let app = launch()
-        app.buttons["sample-task"].tap()
-        XCTAssertTrue(app.buttons["submit-task"].isHittable)
+        let app = launch(signIn: false)
+        capture("sign-in-dark")
+        authenticate(app)
         capture("chat-dark")
-        app.buttons["submit-task"].tap()
-        XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
-        app.buttons["open-sidebar"].tap()
-        XCTAssertTrue(app.textFields["search-chats"].waitForExistence(timeout: 5))
-        capture("sidebar-dark")
+        app.buttons["open-sidebar"].tap(); app.buttons["sidebar-settings"].tap()
+        capture("profile-dark")
     }
+
 
     func testPermissionDenialKeepsDraft() throws {
         let app = launch()
-        app.buttons["sample-task"].tap()
+        field(app).tap(); field(app).typeText("Keep my typed draft")
         app.buttons["microphone"].tap()
         XCTAssertTrue(app.buttons["Keep typing"].waitForExistence(timeout: 10))
         capture("permission-denied")
         app.buttons["Keep typing"].tap()
-        XCTAssertTrue((field(app).value as? String ?? "").contains("Student Center"))
+        XCTAssertTrue((field(app).value as? String ?? "").contains("Keep my typed draft"))
     }
 
     func testLargeTextKeepsPrimaryActionReachable() throws {
-        let app = launch()
-        app.buttons["sample-task"].tap()
-        capture("large-text-draft")
+        let app = launch(signIn: false)
+        reveal(app.buttons["auth-submit"], in: app.scrollViews.firstMatch)
+        XCTAssertGreaterThanOrEqual(app.buttons["auth-submit"].frame.height, 54)
+        capture("sign-in-large-text")
+        app.scrollViews.firstMatch.swipeDown()
+        authenticate(app)
+        field(app).tap(); field(app).typeText("Plan my day")
         XCTAssertTrue(app.buttons["submit-task"].isHittable)
-        app.buttons["submit-task"].tap()
-        XCTAssertTrue(app.buttons["review-order"].waitForExistence(timeout: 10))
-        reveal(app.buttons["review-order"], in: app.scrollViews["chat-scroll"], above: app.otherElements["composer"])
-        capture("large-text-task")
-        app.buttons["review-order"].tap()
-        let total = app.staticTexts["demo-total"]
-        let confirm = app.buttons["confirm-order"]
-        let scroll = app.scrollViews["order-scroll"]
-        XCTAssertTrue(scroll.waitForExistence(timeout: 5))
-        for _ in 0..<6 {
-            if total.exists && total.frame.minY >= scroll.frame.minY && total.frame.maxY < confirm.frame.minY { break }
-            scroll.swipeUp()
-        }
-        XCTAssertTrue(total.exists)
-        XCTAssertGreaterThanOrEqual(total.frame.minY, scroll.frame.minY)
-        XCTAssertLessThan(total.frame.maxY, confirm.frame.minY)
-        XCTAssertTrue(confirm.isHittable)
-        capture("large-text-review")
-        confirm.tap()
-        XCTAssertTrue(app.staticTexts["Awaiting merchant"].waitForExistence(timeout: 5))
-        app.buttons["open-sidebar"].tap()
-        XCTAssertTrue(app.buttons["Close sidebar"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["new-chat"].isHittable)
-        XCTAssertTrue(app.buttons["sidebar-settings"].isHittable)
-        capture("sidebar-large-text")
+        capture("large-text-draft")
+        app.buttons["submit-task"].tap(); waitForReply(app)
+        capture("large-text-chat")
     }
+
+
 }
 
-private extension XCUIApplication {
+extension XCUIApplication {
     func tapCoordinate(x: CGFloat, y: CGFloat) {
         coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
     }

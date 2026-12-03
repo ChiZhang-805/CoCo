@@ -57,21 +57,6 @@ struct AskView: View {
                     .font(.system(.title2, design: .rounded, weight: .semibold))
                     .multilineTextAlignment(.center)
             }
-            if !typeSize.isAccessibilitySize || store.draft.isEmpty {
-                Button(action: store.useSample) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "cup.and.saucer").foregroundStyle(Color("AccentColor"))
-                        Text("Milk tea pickup").font(.callout)
-                        Spacer()
-                        Text("Demo").font(.caption).foregroundStyle(Color("SecondaryText"))
-                        Image(systemName: "arrow.up.left").font(.caption).accessibilityHidden(true)
-                    }
-                    .padding(16)
-                    .background(Color("Surface"), in: .rect(cornerRadius: 18))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("sample-task")
-            }
         }
         .frame(maxWidth: .infinity)
     }

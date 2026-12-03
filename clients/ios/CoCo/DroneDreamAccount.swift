@@ -13,7 +13,12 @@ struct ManagedModel: Codable, Identifiable, Equatable, Sendable {
 
 actor DroneDreamAPI {
     static let shared = DroneDreamAPI()
-    static let origin = "https://yggabfynndpzymlqvnim.supabase.co"
+    static var origin: String {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--network-fixture") { return "http://127.0.0.1:8766" }
+        #endif
+        return "https://yggabfynndpzymlqvnim.supabase.co"
+    }
     // Public client identifier, not a provider or service-role secret.
     static let publishableKey = "sb_publishable_wtY-RPU-YQasRjHIK30Zmw_U1bTMYqW"
     func request(_ path: String, body: Data? = nil, token: String? = nil, idempotencyKey: String? = nil) async throws -> Data {
@@ -33,7 +38,11 @@ actor DroneDreamAPI {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw AIError.malformed }
         guard (200...299).contains(http.statusCode) else {
-            // Never echo server payloads, tokens or provider errors into the UI/log.
+            // Map known auth codes, never display raw server payloads or credentials.
+            if path.hasPrefix("/auth/v1/") {
+                let failure = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+                throw AuthFailure(code: failure?["error_code"] as? String ?? failure?["code"] as? String ?? "unknown", status: http.statusCode)
+            }
             if http.statusCode == 401 || http.statusCode == 403 { throw AIError.configuration("Sign-in or model access was refused. Check your DroneDream account and permissions.") }
             if http.statusCode == 402 { throw AIError.configuration("Your DroneDream model allowance is unavailable. Check your account balance.") }
             if http.statusCode == 429 { throw AIError.configuration("Too many requests. Wait a moment before trying again.") }
@@ -58,18 +67,21 @@ final class DroneDreamAccount {
     private let vaultService: String
     private(set) var models: [ManagedModel] = []
     private(set) var busy = false
+    private(set) var authenticated = false
+    private(set) var restoring = true
+    var notice: String?
     var selectedModelID = "" {
         didSet { UserDefaults.standard.set(selectedModelID, forKey: vaultService + ".model") }
     }
     var issue: String?
     var user: User? { session?.user }
     var selectedModel: ManagedModel? { models.first { $0.id == selectedModelID } ?? models.first }
-    var isReady: Bool { user != nil && selectedModel != nil }
+    var isReady: Bool { authenticated && user != nil && selectedModel != nil }
 
     init() {
         let testing = ProcessInfo.processInfo.arguments.contains("--ui-testing")
         vaultService = testing ? "com.chizhang.cocobot.account-test" : "com.chizhang.cocobot.account"
-        guard !testing else { return }
+        if testing && ProcessInfo.processInfo.arguments.contains("--reset") { SecItemDelete(vaultQuery as CFDictionary) }
         selectedModelID = UserDefaults.standard.string(forKey: vaultService + ".model") ?? ""
         var query = vaultQuery; query[kSecReturnData as String] = true; query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
@@ -80,7 +92,7 @@ final class DroneDreamAccount {
 
     func signIn(email: String, password: String) async {
         guard !busy else { return }
-        busy = true; issue = nil
+        busy = true; issue = nil; notice = nil
         defer { busy = false }
         let currentRevision = revision
         do {
@@ -89,15 +101,83 @@ final class DroneDreamAccount {
             guard revision == currentRevision else { return }
             let tokens = try JSONDecoder().decode(Tokens.self, from: data)
             try persist(tokens)
+            authenticated = true
             try await loadModels()
-        } catch { issue = error.localizedDescription }
+        } catch { handle(error) }
     }
 
     func restore() async {
-        guard session != nil, !busy else { return }
+        guard !busy else { return }
+        guard session != nil else { restoring = false; return }
         busy = true
+        defer { busy = false; restoring = false }
+        let currentRevision = revision
+        do {
+            let token = try await accessToken()
+            let data = try await DroneDreamAPI.shared.request("/auth/v1/user", token: token)
+            let verified = try JSONDecoder().decode(User.self, from: data)
+            guard revision == currentRevision, verified.id == session?.user.id else { throw CancellationError() }
+            authenticated = true
+            issue = nil
+            try await loadModels()
+        } catch { handle(error) }
+    }
+
+    func register(email: String, password: String) async {
+        guard !busy else { return }
+        busy = true; issue = nil; notice = nil
         defer { busy = false }
-        do { try await loadModels() } catch { issue = error.localizedDescription }
+        let currentRevision = revision
+        do {
+            let body = try JSONEncoder().encode(["email": email.trimmingCharacters(in: .whitespacesAndNewlines), "password": password])
+            let data = try await DroneDreamAPI.shared.request("/auth/v1/signup", body: body)
+            guard revision == currentRevision else { return }
+            if let tokens = try? JSONDecoder().decode(Tokens.self, from: data) {
+                try persist(tokens); authenticated = true
+                try await loadModels()
+            } else { notice = "Check your email to confirm, then sign in." }
+        } catch { handle(error) }
+    }
+
+    func sendCode(email: String) async -> Bool {
+        guard !busy else { return false }
+        busy = true; issue = nil; notice = nil
+        defer { busy = false }
+        do {
+            struct Request: Encodable { let email: String; let create_user = false }
+            let body = try JSONEncoder().encode(Request(email: email.trimmingCharacters(in: .whitespacesAndNewlines)))
+            _ = try await DroneDreamAPI.shared.request("/auth/v1/otp", body: body)
+            notice = "Check your email for a sign-in code or link."
+            return true
+        } catch { handle(error); return false }
+    }
+
+    func verifyCode(email: String, code: String) async {
+        guard !busy else { return }
+        busy = true; issue = nil; notice = nil
+        defer { busy = false }
+        let currentRevision = revision
+        do {
+            let body = try JSONEncoder().encode(["email": email.trimmingCharacters(in: .whitespacesAndNewlines), "token": code.trimmingCharacters(in: .whitespacesAndNewlines), "type": "email"])
+            let data = try await DroneDreamAPI.shared.request("/auth/v1/verify", body: body)
+            guard revision == currentRevision else { return }
+            try persist(JSONDecoder().decode(Tokens.self, from: data)); authenticated = true
+            try await loadModels()
+        } catch { handle(error) }
+    }
+
+    private func handle(_ error: Error) {
+        if error is CancellationError { return }
+        if let failure = error as? AuthFailure, failure.endsSession { clearSession() }
+        if let urlError = error as? URLError {
+            issue = urlError.code == .notConnectedToInternet ? "You’re offline. Reconnect and try again." : "Couldn’t reach sign-in. Please try again."
+        } else { issue = error.localizedDescription }
+    }
+
+    private func clearSession() {
+        revision += 1; renewal?.cancel(); renewal = nil
+        authenticated = false; session = nil; models = []; selectedModelID = ""
+        SecItemDelete(vaultQuery as CFDictionary)
     }
 
     func signOut() {
@@ -105,7 +185,7 @@ final class DroneDreamAccount {
         let token = session?.access_token
         let status = SecItemDelete(vaultQuery as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { issue = "Couldn’t clear this sign-in from Keychain."; return }
-        session = nil; models = []; selectedModelID = ""; issue = nil
+        authenticated = false; session = nil; models = []; selectedModelID = ""; issue = nil; notice = nil
         if let token { Task { _ = try? await DroneDreamAPI.shared.request("/auth/v1/logout?scope=local", body: Data("{}".utf8), token: token) } }
     }
 
@@ -158,7 +238,8 @@ final class DroneDreamAccount {
         }
         renewal = task
         defer { if revision == currentRevision { renewal = nil } }
-        return try await task.value
+        do { return try await task.value }
+        catch { handle(error); throw error }
     }
 
     private var vaultQuery: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: vaultService, kSecAttrAccount as String: "session"] }

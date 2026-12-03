@@ -26,7 +26,7 @@ struct DeviceView: View {
             NavigationStack {
                 Form {
                     LabeledContent("Robot", value: "Not connected")
-                    LabeledContent("Task mode", value: "Local demo")
+                    LabeledContent("Robot tasks", value: "Unavailable")
                     Text("Robot pairing will become available with the CoCo device service.")
                         .foregroundStyle(Color("SecondaryText"))
                 }

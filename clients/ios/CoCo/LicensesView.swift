@@ -4,7 +4,7 @@ struct LicensesView: View {
     private var notice: String {
         guard let url = Bundle.main.url(forResource: "OpenAI-Apps-SDK-UI-LICENSE", withExtension: "txt"),
               let text = try? String(contentsOf: url, encoding: .utf8) else {
-            return "The license notice is unavailable. See Source & license in Settings."
+            return "The license notice is unavailable. See the CoCo website in Profile."
         }
         return text
     }
