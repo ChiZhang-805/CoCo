@@ -17,6 +17,7 @@ struct FollowUpAgenda {
             case .today: $0.completedAt == nil && ($0.dueDate.map { $0 < tomorrow } ?? false)
             }
         }.sorted {
+            if ($0.completedAt == nil) != ($1.completedAt == nil) { return $0.completedAt == nil }
             if let left = $0.completedAt, let right = $1.completedAt, left != right { return left > right }
             if $0.dueDate != $1.dueDate { return ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }
             if $0.createdAt != $1.createdAt { return $0.createdAt < $1.createdAt }

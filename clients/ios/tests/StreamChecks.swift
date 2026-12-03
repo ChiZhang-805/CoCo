@@ -73,6 +73,8 @@ import Foundation
         let agenda = [FollowUp(chatID: chatID, title: "Overdue", dueDate: now.addingTimeInterval(-60)), FollowUp(chatID: chatID, title: "Today", dueDate: now.addingTimeInterval(60)), FollowUp(chatID: chatID, title: "Tomorrow", dueDate: midnight), FollowUp(chatID: chatID, title: "Anytime"), FollowUp(chatID: chatID, title: "Done", completedAt: now)]
         try expect(FollowUpAgenda.groups(agenda, scope: .today, now: now, calendar: calendar).flatMap(\.items).map(\.title) == ["Overdue", "Today"], "Today includes overdue, excludes next day across DST")
         try expect(FollowUpAgenda.groups(agenda, scope: .all, now: now, calendar: calendar).map(\.title) == ["Overdue", "Today", "Upcoming", "Anytime", "Completed"], "Agenda groups complete and unscheduled separately")
+        let mixed = agenda + [FollowUp(chatID: chatID, title: "Older completion", dueDate: now.addingTimeInterval(120), completedAt: now.addingTimeInterval(-60)), FollowUp(chatID: chatID, title: "Newer completion", dueDate: now.addingTimeInterval(-120), completedAt: now.addingTimeInterval(60))]
+        try expect(FollowUpAgenda.groups(Array(mixed.reversed()), scope: .all, now: now, calendar: calendar).last?.items.map(\.title) == ["Newer completion", "Done", "Older completion"], "Completion order remains stable among mixed dated and undated tasks")
         print("PASS: templates, quoted context, note privacy/budgets, agenda/DST, legacy persistence, checklist and SSE")
     }
 }
