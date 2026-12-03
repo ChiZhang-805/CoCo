@@ -28,14 +28,16 @@ struct LibraryView: View {
                     Picker("Library section", selection: $section) { ForEach(sections, id: \.self) { Text($0) } }
                         .pickerStyle(.segmented).padding(.horizontal).padding(.bottom, 8)
                 }
-                List {
-                    switch section {
-                    case "Saved": savedMessages
-                    case "Tasks": followUps
-                    case "Prompts": prompts
-                    default: projects
-                    }
-                }.listStyle(.insetGrouped).scrollContentBackground(.hidden)
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    List {
+                        switch section {
+                        case "Saved": savedMessages
+                        case "Tasks": followUps(now: context.date)
+                        case "Prompts": prompts
+                        default: projects
+                        }
+                    }.listStyle(.insetGrouped).scrollContentBackground(.hidden)
+                }
             }
             .background(Color("Background"))
 
@@ -82,18 +84,16 @@ struct LibraryView: View {
         }
     }
 
-    @ViewBuilder private var followUps: some View {
+    @ViewBuilder private func followUps(now: Date) -> some View {
         Section {
             Picker("Show tasks", selection: $agendaScope) {
                 ForEach(FollowUpAgenda.Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }.accessibilityIdentifier("agenda-filter")
         }
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            let groups = FollowUpAgenda.groups(store.followUps.filter { matches($0.title) }, scope: agendaScope, now: context.date)
-            if groups.isEmpty { ContentUnavailableView("Nothing here yet", systemImage: "checklist", description: Text(agendaScope == .today ? "No overdue or scheduled tasks today. Unscheduled tasks are in Anytime under All or Open." : "Add a follow-up or change the filter.")) }
-            ForEach(groups) { group in
-                Section(group.title) { ForEach(group.items) { item in followUpRow(item) } }
-            }
+        let groups = FollowUpAgenda.groups(store.followUps.filter { matches($0.title) }, scope: agendaScope, now: now)
+        if groups.isEmpty { ContentUnavailableView("Nothing here yet", systemImage: "checklist", description: Text(agendaScope == .today ? "No overdue or scheduled tasks today. Unscheduled tasks are in Anytime under All or Open." : "Add a follow-up or change the filter.")) }
+        ForEach(groups) { group in
+            Section(group.title) { ForEach(group.items) { item in followUpRow(item) } }
         }
     }
 
