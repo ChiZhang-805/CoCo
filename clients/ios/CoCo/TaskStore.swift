@@ -297,7 +297,9 @@ final class TaskStore {
         chat.messages = currentChat.messages[...end].map { item in
             // A branch references the text and files, never a second live task or generation.
             ChatMessage(id: UUID(), role: item.role, text: item.text, createdAt: item.createdAt,
-                        isSaved: false, source: item.source, model: item.model, attachments: item.attachments)
+                        isSaved: false, source: item.source, generationState: item.generationState == "streaming" ? "stopped" : item.generationState,
+                        failure: item.generationState == "streaming" ? "This branch keeps the partial reply. Retry to request a new answer." : item.failure,
+                        model: item.model, attachments: item.attachments)
         }
         _ = commit(chats: [chat] + conversations, tasks: tasks, selected: chat.id)
     }
@@ -312,7 +314,9 @@ final class TaskStore {
         chat.parentChatID = source.id; chat.parentMessageID = messageID; chat.projectID = source.projectID
         chat.messages = source.messages.prefix(end).map { item in
             ChatMessage(id: UUID(), role: item.role, text: item.text, createdAt: item.createdAt,
-                        isSaved: false, source: item.source, model: item.model, attachments: item.attachments)
+                        isSaved: false, source: item.source, generationState: item.generationState == "streaming" ? "stopped" : item.generationState,
+                        failure: item.generationState == "streaming" ? "This branch keeps the partial reply. Retry to request a new answer." : item.failure,
+                        model: item.model, attachments: item.attachments)
         }
         chat.draft = text; chat.attachments = source.messages[end].attachments
         return commit(chats: [chat] + conversations, tasks: tasks, selected: chat.id)

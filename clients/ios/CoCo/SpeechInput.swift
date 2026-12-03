@@ -13,6 +13,7 @@ final class SpeechInput {
     private var recognition: SFSpeechRecognitionTask?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var sessionID: UUID?
+    private var audioSessionActive = false
 
     private var dictationLocale: Locale {
         let selection = UserDefaults.standard.string(forKey: "coco.dictationLanguage") ?? "System"
@@ -51,6 +52,7 @@ final class SpeechInput {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.record, mode: .measurement, options: .duckOthers)
             try session.setActive(true)
+            audioSessionActive = true
             let audioEngine = AVAudioEngine()
             let audioRequest = SFSpeechAudioBufferRecognitionRequest()
             audioRequest.shouldReportPartialResults = true
@@ -97,6 +99,8 @@ final class SpeechInput {
         recognition = nil
         request = nil
         isRecording = false
+        guard audioSessionActive else { return }
+        audioSessionActive = false
         do {
             try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         } catch {

@@ -24,6 +24,8 @@ struct CalendarEventView: UIViewControllerRepresentable {
         let eventStore = EKEventStore()
         let finish: () -> Void
         init(finish: @escaping () -> Void) { self.finish = finish }
-        func eventEditViewController(_ controller: EKEventEditViewController, didCompleteWith action: EKEventEditViewAction) { finish() }
+        nonisolated func eventEditViewController(_ controller: EKEventEditViewController, didCompleteWith action: EKEventEditViewAction) {
+            Task { @MainActor [weak self] in self?.finish() }
+        }
     }
 }

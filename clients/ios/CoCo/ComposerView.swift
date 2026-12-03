@@ -27,6 +27,13 @@ struct ComposerView: View {
     var body: some View {
         @Bindable var store = store
         VStack(alignment: .leading, spacing: 8) {
+            if let issue = reading.issue {
+                HStack {
+                    Text(issue).font(.footnote)
+                    Spacer()
+                    Button("Dismiss reading error", systemImage: "xmark") { reading.issue = nil }.labelStyle(.iconOnly).frame(width: 44, height: 44)
+                }.foregroundStyle(Color("SecondaryText"))
+            }
             if reading.messageID != nil {
                 HStack {
                     Label(reading.isPaused ? "Reading paused" : "Reading aloud", systemImage: "speaker.wave.2").font(.footnote)
