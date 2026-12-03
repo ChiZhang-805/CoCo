@@ -2,7 +2,7 @@
 
 以 `../CoCo.xcodeproj` 的原生 SwiftUI App 为准；原生截图由同一工程在 iPhone 15 Plus 模拟器上生成。旧 HTML、CSS 和网页 PNG 不再作为预览或验收依据。
 
-目标设备为 **iPhone 15 Plus / iOS 26.5.2**。工程最低 iOS 26，CI 使用 Xcode 26.6 与 iOS 26.5 模拟器。系统补丁、显示缩放、字号和玻璃合成仍需真机复核，不能保证与 26.5.2 逐像素一致。App 记录与个人测试组已创建；已有构建完成上传，新功能需要独立通过原生回归后再进入 TestFlight。测试范围保持仅本人，与 NAVA 隔离。
+目标设备为 **iPhone 15 Plus / iOS 26.5.2**。工程最低 iOS 26，CI 使用 Xcode 26.6 与 iOS 26.5 模拟器。系统补丁、显示缩放、字号和玻璃合成仍需真机复核，不能保证与 26.5.2 逐像素一致。本轮已完成原生回归，TestFlight `0.1.0 (32)` 已处理并加入仅本人可测试的 CoCo - Personal 组；自动分发关闭，与 NAVA 隔离。
 
 ## 最后一轮：阅读、改写、目录和回复风格
 
@@ -19,7 +19,21 @@
 
 这些功能没有新增供应商、付费 API、服务器或第三方库。真实 AI 仍需要现有 DroneDream 账户与额度；项目笔记、引用和改写文本随主动发送的请求进入所选服务。阅读、查找和草稿整理可离线使用。跨端同步、联网研究、后台 Agent、实时语音和实际商户/机器人执行仍按下文服务边界推进，本轮不宣称已经实现。
 
-原生运行与 TestFlight 结果将在验收后记录于本节。
+本轮 [47068540119](https://github.com/ChiZhang-805/CoCo/actions/runs/47068540119) 的 4 条原生流程全部通过：目录筛选/搜索/定位、项目笔记与 Agenda、引用与模板、阅读/改写/风格/重启和原草稿保留。此前运行发现原生 Picker 的测试定位器遗漏当前选项值；修正测试定位器后完整复验通过，应用逻辑未因此改动。
+
+| 消息阅读 | 改写指令与来源 |
+| --- | --- |
+| ![原生消息阅读](native/reading/message-reader.png) | ![原生改写指令](native/reading/refine-message.png) |
+
+| 保留引用的新草稿 | 可搜索聊天目录 |
+| --- | --- |
+| ![改写草稿](native/reading/refinement-draft.png) | ![聊天目录](native/reading/chat-outline.png) |
+
+以上 4 张为未经修改的 iPhone 15 Plus / iOS 26.5 XCTest PNG，来源提交 `4105b57c97335598e2c816fdd30f158d9e15dbb7`，应用实现为 `d0735b4dacb8d48c6b8af3df6306e56439fa6fd7`。逐文件 SHA-256 见 [provenance.json](native/reading/provenance.json)。本轮截图使用本地校园计划，未登录或调用真实模型。改写草稿截图底部为模拟器首次使用系统键盘的滑行输入提示，不属于 CoCo 页面；原图保留该系统状态。
+
+[47064413653](https://github.com/ChiZhang-805/CoCo/actions/runs/47064413653) 的 7 项既有回归通过，包含任务恢复、附件、停止准备、项目笔记、麦克风拒绝、最大辅助字号和深色外观；其中项目笔记场景也在上述新流程套件中复验。最终应用代码的 [设备 Release 与 8 项上传边界检查](https://github.com/ChiZhang-805/CoCo/actions/runs/47065526474) 通过。真实账号模型回复、音频、通知送达和 26.5.2 真机效果仍需本人验收。
+
+本轮 [TestFlight 上传](https://github.com/ChiZhang-805/CoCo/actions/runs/47071887248) 已完成：版本 `0.1.0 (32)`，上传源码为 `4105b57`，Apple 状态为 `VALID` / `INTERNAL_ONLY` / `IN_BETA_TESTING`。组内构建列表及全部 CoCo 测试入口再次核对：唯一 CoCo - Personal 内部组、仅本人 1 名测试者、自动分发关闭、无公开链接；英文 What to Test 已保存。可在 iPhone 的 TestFlight 安装或更新本版本，安装及真实账号体验仍由本人确认。
 
 ## 前轮：引用、参考笔记、模板与 Agenda
 
@@ -33,7 +47,7 @@
 | --- | --- |
 | ![项目参考笔记](native/context/project-reference-notes.png) | ![个人 Agenda](native/context/followup-agenda.png) |
 
-补充：[消息内保留引用](native/context/quoted-message.png) · [参考笔记编辑与启用开关](native/context/project-reference-editor.png)。来源和逐文件 SHA-256 见 [provenance.json](native/context/provenance.json)。下面保留前轮画框及各自版本记录，合计 38 张。
+补充：[消息内保留引用](native/context/quoted-message.png) · [参考笔记编辑与启用开关](native/context/project-reference-editor.png)。来源和逐文件 SHA-256 见 [provenance.json](native/context/provenance.json)。下面保留前轮 38 张画框及各自版本记录；加上本轮 4 张，共 42 张。
 
 ## 新增工作区画框
 
@@ -298,8 +312,8 @@ CoCo 与 DroneDream 为同一套产品；现有 `*_API_KEY_DroneDream` 属于其
 
 ## TestFlight 接续
 
-当前准备 CoCo 首次 TestFlight 单人内测：NAVA 原内部测试人员继续只测试 NAVA，CoCo 首批只由本人测试。完整操作入口见 [TestFlight 单人内测操作手册](../TestFlight.md)，按“用户权限 → 独立 App 记录 → 所有测试入口 → 签名上传 → 构建分发 → 手机验收”执行。
+CoCo 已进入 TestFlight 单人内测：NAVA 原内部测试人员继续只测试 NAVA，CoCo 首批只由本人测试。完整操作入口见 [TestFlight 单人内测操作手册](../TestFlight.md)，按“用户权限 → 独立 App 记录 → 所有测试入口 → 签名上传 → 构建分发 → 手机验收”执行。
 
 本人已创建 CoCo - Your Flight Bot（App ID `6842136608`），工程使用已注册 Bundle ID `com.chizhang.cocobot`、Team `P9N6YYZ7Y9`。`Build.sh` 保持模拟器验证；`ios-native.yml` 的 release/upload 选项通过 `ios-testflight.yml` / `Archive.sh` 提供设备 Release 检查及手动 Internal Only 上传。Windows 可按操作手册配置 CoCo 独立的 GitHub 签名 Secrets。
 
-本人已确认其他成员仅访问 NAVA；Apple API 核实 `CoCo - Personal` 为唯一内部组、只有本人一个成员、自动分发关闭。`0.1.0 (31)` 在 Actions `46962176973` 第二次运行中完成签名归档和上传（源提交 `66ae6f2`），Apple 已处理为 `VALID` / `INTERNAL_ONLY`。当前等待本人确认加密声明，构建尚未加入个人组，真机安装待完成。本机签名材料位于项目忽略目录 `.private/AppleSigning`；实际用于 Mac 导入的是 `CoCo-Distribution-Apple.p12`，不属于构建清理范围。手册包含默认组、Individual Testers、全局权限例外及误分发处理；这些项目不能仅凭单人组名称视为已通过。真机验收以实际 iOS 版本、外观、字号、显示缩放与 Reduce Motion 为准。
+本人已确认其他成员仅访问 NAVA；Apple API 再次核实 `CoCo - Personal` 为唯一内部组、只有本人一个成员、自动分发关闭且无公开链接。最新 `0.1.0 (32)` 在 [Actions 47071887248](https://github.com/ChiZhang-805/CoCo/actions/runs/47071887248) 完成签名归档和上传（源提交 `4105b57`），Apple 已处理为 `VALID` / `INTERNAL_ONLY`，加入个人组后状态为 `IN_BETA_TESTING`。本次依据实际系统加密依赖声明不使用非豁免加密；旧 build 31 未修改。真机安装与体验待本人确认。本机签名材料位于项目忽略目录 `.private/AppleSigning`；实际用于 Mac 导入的是 `CoCo-Distribution-Apple.p12`，不属于构建清理范围。手册包含默认组、Individual Testers、全局权限例外及误分发处理；这些项目不能仅凭单人组名称视为已通过。真机验收以实际 iOS 版本、外观、字号、显示缩放与 Reduce Motion 为准。

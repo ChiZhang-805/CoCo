@@ -1,0 +1,43 @@
+{
+  "device": "iPhone 15 Plus",
+  "runtime": "iOS 26.5",
+  "format": "Unmodified XCTest PNG",
+  "frames": [
+    {
+      "file": "chat-outline.png",
+      "sha256": "932d851d9947aa8550f0b6ed32d97677992f0bf9ba0f4a8a23633ed805fb0ef0",
+      "test": "CoCoUITests/testChatOutlineNavigation()",
+      "attachment": "7659E68F-5DBC-4AAB-AFB5-237FA30F5828.png",
+      "run": "47068540119",
+      "source_commit": "4105b57c97335598e2c816fdd30f158d9e15dbb7",
+      "application_commit": "d0735b4dacb8d48c6b8af3df6306e56439fa6fd7"
+    },
+    {
+      "file": "refinement-draft.png",
+      "sha256": "ca462394a67458080af764132a15ed31c69bdb2b6190a7fd26ade70feedf152d",
+      "test": "CoCoUITests/testReaderRefinementAndStyle()",
+      "attachment": "B5577741-8439-4B49-A8D8-F13CCF78E0B2.png",
+      "run": "47068540119",
+      "source_commit": "4105b57c97335598e2c816fdd30f158d9e15dbb7",
+      "application_commit": "d0735b4dacb8d48c6b8af3df6306e56439fa6fd7"
+    },
+    {
+      "file": "refine-message.png",
+      "sha256": "9bc6cb58cc91deda3b68fde8bdf8ec65d03625bcc74c360618700c10e4f83ae6",
+      "test": "CoCoUITests/testReaderRefinementAndStyle()",
+      "attachment": "431839AD-BBB7-4785-96F8-D84F9DA6BCF5.png",
+      "run": "47068540119",
+      "source_commit": "4105b57c97335598e2c816fdd30f158d9e15dbb7",
+      "application_commit": "d0735b4dacb8d48c6b8af3df6306e56439fa6fd7"
+    },
+    {
+      "file": "message-reader.png",
+      "sha256": "1e0e85f80e448a3974e39bdecea0c4d5795166f9d38f9e627ec9293c0f69d4c5",
+      "test": "CoCoUITests/testReaderRefinementAndStyle()",
+      "attachment": "C6EBACC8-893D-4B9D-AD6E-A0FEB00B576A.png",
+      "run": "47068540119",
+      "source_commit": "4105b57c97335598e2c816fdd30f158d9e15dbb7",
+      "application_commit": "d0735b4dacb8d48c6b8af3df6306e56439fa6fd7"
+    }
+  ]
+}

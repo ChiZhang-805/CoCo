@@ -2,7 +2,7 @@
 
 目标：NAVA 的现有内部测试人员继续只测试 NAVA；CoCo 首批只分发给项目所有者本人。先检查 App 访问权限与全部 TestFlight 入口，再上传 CoCo；构建处理完成后再次核对接收范围，最后由本人安装。
 
-本文供本人或受委托员工逐步执行。本人已确认其他成员只访问 NAVA；Apple API 核实 CoCo - Personal 是唯一内部组，只有本人一个成员，自动分发关闭。`0.1.0 (31)` 已完成签名上传，Apple 处理状态为 `VALID`、分发类型为 `INTERNAL_ONLY`；当前仍为 `MISSING_EXPORT_COMPLIANCE`，等待本人确认或在后台填写加密声明，尚未将构建加入个人组。下文“本人”专指 CoCo 所有者，不是代操作员工。
+本文供本人或受委托员工逐步执行。2026-12-03 已按本人授权完成 [0.1.0 (32) 签名上传](https://github.com/ChiZhang-805/CoCo/actions/runs/47071887248)；Apple 状态为 `VALID` / `INTERNAL_ONLY`，加入 CoCo - Personal 后为 `IN_BETA_TESTING`。再次核对唯一内部组仅本人 1 名成员、自动分发关闭、无公开链接、无其他 CoCo 测试人员，英文 What to Test 已保存。加密声明采用第 7 节的系统加密豁免依据，旧 build 31 未修改；本人手机安装与真实服务验收仍待完成。本人已确认其他成员只访问 NAVA，本次没有修改 NAVA。下文“本人”专指 CoCo 所有者，不是代操作员工。
 
 ## 1 开始前准备
 
@@ -100,9 +100,9 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 ### 6.1 Windows 操作、GitHub 云端 Mac 构建
 
-入口为现有 [CoCo native iOS 工作流](https://github.com/ChiZhang-805/CoCo/actions/workflows/ios-native.yml)，它调用 TestFlight 子工作流；代码在 `.github/workflows/ios-testflight.yml`、`clients/ios/Archive.sh` 和 `clients/ios/TestFlight.mjs`。使用 Xcode 26.6；未签名检查为 macos-26，签名上传使用标准 macos-26-intel runner，均生成 arm64 iPhone 设备包。主入口 `validation=release`（子工作流 `mode=validate`）编译真正的 arm64 设备 Release Archive；`validation=upload` 才会读取签名材料并上传 Internal Only 构建。未签名检查通过不等于签名或 Apple 接收通过。 已完成的设备 Release 检查：[Actions 46948905419，第二次运行](https://github.com/ChiZhang-805/CoCo/actions/runs/46948905419)，提交 `6d09620`；设备归档、Bundle ID、图标、arm64 架构及 8 项分发边界测试均通过。
+入口为现有 [CoCo native iOS 工作流](https://github.com/ChiZhang-805/CoCo/actions/workflows/ios-native.yml)，它调用 TestFlight 子工作流；代码在 `.github/workflows/ios-testflight.yml`、`clients/ios/Archive.sh` 和 `clients/ios/TestFlight.mjs`。使用 Xcode 26.6；未签名检查为 macos-26，签名上传使用标准 macos-26-intel runner，均生成 arm64 iPhone 设备包。主入口 `validation=release`（子工作流 `mode=validate`）编译真正的 arm64 设备 Release Archive；`validation=upload` 才会读取签名材料并上传 Internal Only 构建。未签名检查通过不等于签名或 Apple 接收通过。 最终应用代码的设备 Release 检查：[Actions 47065526474](https://github.com/ChiZhang-805/CoCo/actions/runs/47065526474)，提交 `d0735b4`；设备归档、Bundle ID、图标、arm64 架构及 8 项分发边界测试均通过。原生新流程 [47068540119](https://github.com/ChiZhang-805/CoCo/actions/runs/47068540119) 与既有回归 [47064413653](https://github.com/ChiZhang-805/CoCo/actions/runs/47064413653) 已通过。
 
-首次签名上传已在 [Actions 46962176973，第二次运行](https://github.com/ChiZhang-805/CoCo/actions/runs/46962176973) 完成：源提交 `66ae6f2`，版本 `0.1.0 (31)`，签名归档、身份与 arm64 检查、两次接收人检查和 Apple 上传均通过。处理完成不代表已分发或通过真机验收。
+首次签名上传已在 [Actions 46962176973，第二次运行](https://github.com/ChiZhang-805/CoCo/actions/runs/46962176973) 完成：源提交 `66ae6f2`，版本 `0.1.0 (31)`，签名归档、身份与 arm64 检查、两次接收人检查和 Apple 上传均通过。历史 build 31 未在本轮修改。最新 [Actions 47071887248](https://github.com/ChiZhang-805/CoCo/actions/runs/47071887248) 使用提交 `4105b57` 上传 `0.1.0 (32)`，应用实现与 `d0735b4` 一致；已加入本人组，真机验收仍待完成。
 
 先在 **CoCo 仓库 → Settings → Environments → testflight** 配置下列 Secrets（不是 NAVA 仓库，也不是公开文件）：
 
