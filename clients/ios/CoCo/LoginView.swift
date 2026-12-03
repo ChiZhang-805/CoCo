@@ -3,6 +3,7 @@ import SwiftUI
 struct LoginView: View {
     private enum Mode { case signIn, register, code }
     @Environment(DroneDreamAccount.self) private var account
+    @Environment(\.colorScheme) private var colorScheme
     @State private var mode = Mode.signIn
     @State private var email = ""
     @State private var password = ""
@@ -20,6 +21,7 @@ struct LoginView: View {
         case .code: codeSent ? "Verify & sign in" : "Send sign-in code"
         }
     }
+    private var actionForeground: Color { colorScheme == .dark ? .black : .white }
     private var canSubmit: Bool {
         let value = email.trimmingCharacters(in: .whitespacesAndNewlines)
         return !account.busy && value.contains("@") && (mode == .code ? (!codeSent || code.count >= 6) : !password.isEmpty)
@@ -73,10 +75,10 @@ struct LoginView: View {
                     }
                     Button(action: submit) {
                         HStack(spacing: 10) {
-                            if account.busy { ProgressView().tint(.white) }
+                            if account.busy { ProgressView().tint(actionForeground) }
                             Text(account.busy ? "Please wait…" : actionTitle).font(.body.weight(.semibold))
                         }.frame(maxWidth: .infinity).frame(minHeight: 54)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(actionForeground)
                             .background(Color("AccentColor").opacity(canSubmit || account.busy ? 1 : 0.55), in: .rect(cornerRadius: 18))
                     }.buttonStyle(.plain).disabled(!canSubmit).accessibilityIdentifier("auth-submit")
                     VStack(spacing: 4) {
