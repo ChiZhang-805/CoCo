@@ -1,0 +1,93 @@
+{
+  "source_commit": "5c20cd20ff00e064d3cfca56e52001f8257751ec",
+  "run": "47043626475",
+  "device": "iPhone 15 Plus",
+  "runtime": "iOS 26.5",
+  "format": "Unmodified XCTest PNG",
+  "frames": [
+    {
+      "file": "voice-reading.png",
+      "sha256": "3d0972977b499556937fa8ab788ddbc016a39817834244a40b48647c4d864c5e",
+      "test": "CoCoUITests/testCalendarAndReadingSettings()",
+      "attachment": "541EADD3-6BA0-4E38-8D5B-4404BA567D09.png"
+    },
+    {
+      "file": "calendar-draft.png",
+      "sha256": "3a3c5cad53db0c0cc0ee74c9fae1468529b38e3f87a958a922940ecfb993062f",
+      "test": "CoCoUITests/testCalendarAndReadingSettings()",
+      "attachment": "1B64A5C3-B091-4E39-940F-71E1D594EE03.png"
+    },
+    {
+      "file": "find-in-chat.png",
+      "sha256": "06e240145b2f4ac52ba282b38bcc84fd70e8516d0f19935a9c51a8c9c58ed3cb",
+      "test": "CoCoUITests/testChatEditingSearchAndChecklist()",
+      "attachment": "780E1503-DDC7-437A-B7DD-BFF4E6741334.png"
+    },
+    {
+      "file": "edit-message.png",
+      "sha256": "eb481a2ac1cba75c4179c933fc073562cee0c5a945681240eda9571f437312fb",
+      "test": "CoCoUITests/testChatEditingSearchAndChecklist()",
+      "attachment": "4B283BF1-DA1A-4FE6-BC53-CC72CAA16CED.png"
+    },
+    {
+      "file": "edit-followup.png",
+      "sha256": "cf79db65005b5f8a8efd6305d35553a7cbd4bb5d710d0d94104af8a8a14c9eeb",
+      "test": "CoCoUITests/testChatEditingSearchAndChecklist()",
+      "attachment": "5320AD94-9033-4E51-B8DE-9C5E0642C8DA.png"
+    },
+    {
+      "file": "make-checklist.png",
+      "sha256": "8c947e757068226e5be7e5788e9d7b924bbc67c56b286e5a33e1019adc837ad9",
+      "test": "CoCoUITests/testChatEditingSearchAndChecklist()",
+      "attachment": "CF5C6212-F2E1-4978-A6D2-E453D4090A60.png"
+    },
+    {
+      "file": "ai-connection.png",
+      "sha256": "1c79cfd041e2a4ae15478b031d9faae08fc87e84b141c8bfebe215c73d0871f9",
+      "test": "CoCoUITests/testLocalAttachmentTextExtraction()",
+      "attachment": "BFDDBBFC-8A2A-4FD1-BE55-48EF29C391DE.png"
+    },
+    {
+      "file": "local-text-extraction.png",
+      "sha256": "b00cd6e72a6307795c6bf7f78716e337dfb7080df7e7e15d9ee84d9a6418fa54",
+      "test": "CoCoUITests/testLocalAttachmentTextExtraction()",
+      "attachment": "A9BCBF33-80C3-4BD5-8707-064C1EC0D5ED.png"
+    },
+    {
+      "file": "sidebar-project-branch.png",
+      "sha256": "390583256c298ee8f668e9ae226d4dfdc20ef6cd2afe81c3e286e50c5f886a58",
+      "test": "CoCoUITests/testWorkspaceToolsAndPersistence()",
+      "attachment": "5C30BC22-EA61-4A49-8468-4F9C8FE319DA.png"
+    },
+    {
+      "file": "library-followups.png",
+      "sha256": "9cc97e8f3d4063e81cb77a5862b16da5b2366997d517e4cf36bf4c0fd3181ca2",
+      "test": "CoCoUITests/testWorkspaceToolsAndPersistence()",
+      "attachment": "BBF5FB9B-7EAD-44E4-8AAD-8ACB162C7F74.png"
+    },
+    {
+      "file": "library-saved.png",
+      "sha256": "8165305415f06185e386a65d30696e640908cc0e1b41e5785b0ca69b15b4c4d2",
+      "test": "CoCoUITests/testWorkspaceToolsAndPersistence()",
+      "attachment": "577F66C7-62C7-48C7-97B8-21CE864FA326.png"
+    },
+    {
+      "file": "library-prompts.png",
+      "sha256": "058eccd08534871bb0dd84eef2a6ce8ee452ede08b02d0e41030155820ecc355",
+      "test": "CoCoUITests/testWorkspaceToolsAndPersistence()",
+      "attachment": "7A2B2A1F-6DEC-42C6-A03B-30632200E789.png"
+    },
+    {
+      "file": "library-projects.png",
+      "sha256": "782316332a6c65faf09bedba948e4ea6b6f2bb4e1083b56e19f28ed87115aee7",
+      "test": "CoCoUITests/testWorkspaceToolsAndPersistence()",
+      "attachment": "5252BF18-1BC2-469F-9A26-EA3C09950390.png"
+    }
+  ],
+  "application_commit": "883cb5a17219d7423d9041d1aa9a7753400a7d23",
+  "validation": "All five workspace scenarios passed",
+  "image_dimensions": [
+    1290,
+    2796
+  ]
+}

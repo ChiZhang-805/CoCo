@@ -4,9 +4,33 @@
 
 目标设备为 **iPhone 15 Plus / iOS 26.5.2**。工程最低 iOS 26，CI 使用 Xcode 26.6 与 iOS 26.5 模拟器。系统补丁、显示缩放、字号和玻璃合成仍需真机复核，不能保证与 26.5.2 逐像素一致。App 记录与个人测试组已创建；已有构建完成上传，新功能需要独立通过原生回归后再进入 TestFlight。测试范围保持仅本人，与 NAVA 隔离。
 
+## 新增工作区画框
+
+以下为同一原生工程的 iPhone 15 Plus 截图，保留原始 1290 × 2796 PNG。收藏、提示词、跟进事项与项目来自同一条校园休息计划聊天；附件示例明确标为 Demo。
+
+| 收藏与原消息入口 | 聊天关联跟进事项 |
+| --- | --- |
+| ![消息收藏](native/workspace/library-saved.png) | ![个人跟进事项](native/workspace/library-followups.png) |
+
+| 提示词库 | 本机文字提取与确认 |
+| --- | --- |
+| ![提示词库](native/workspace/library-prompts.png) | ![本机文字提取](native/workspace/local-text-extraction.png) |
+
+补充：[项目](native/workspace/library-projects.png) · [会话分支与完整侧栏](native/workspace/sidebar-project-branch.png) · [可选个人模型连接](native/workspace/ai-connection.png)。
+
+以下新增画框展示清单审阅、消息查找和系统日历；它们来自独立的本地操作测试，不表示已经向真实日历写入或执行任务。
+
+| 行动清单 | 聊天内查找 |
+| --- | --- |
+| ![行动清单审阅](native/workspace/make-checklist.png) | ![聊天内搜索](native/workspace/find-in-chat.png) |
+
+[消息编辑](native/workspace/edit-message.png) · [跟进事项编辑](native/workspace/edit-followup.png) · [系统日历编辑器](native/workspace/calendar-draft.png) · [朗读与听写设置](native/workspace/voice-reading.png)。
+
+这 13 张画框来自 `5c20cd2` / [47043626475](https://github.com/ChiZhang-805/CoCo/actions/runs/47043626475)，五项工作区场景全部通过。来源与逐文件校验值记录在 [provenance.json](native/workspace/provenance.json)。
+
 ## 原生画框
 
-以下保留上一轮侧栏验收的画框，均为源代码 `11ee69bd408324058ba98fb0b805183d9c0e7ca4` 在 [Actions 46907451536](https://github.com/ChiZhang-805/CoCo/actions/runs/46907451536) 中导出的原始 1290 × 2796 PNG，没有重新绘制或网页替代。主流程四张来自同一次 `testNativePagesAndRecovery`，串起同一条 Milk tea pickup 演示。
+以下 19 张均为源代码 `ea2b2c4` 在 [Actions 47038967662](https://github.com/ChiZhang-805/CoCo/actions/runs/47038967662) 中导出的原始 1290 × 2796 PNG。主流程四张来自同一次 `testNativePagesAndRecovery`，串起同一条 Milk tea pickup 演示。
 
 | 输入与真实键盘 | 聊天内任务进度 |
 | --- | --- |
@@ -22,7 +46,7 @@
 
 恢复与辅助功能检查：[前台恢复](native/task-restored.png)、[拒绝麦克风](native/microphone-denied.png)、[最大辅助字号任务](native/dynamic-type.png)、[最大辅助字号订单](native/order-review-large.png)。辅助字号画框刻意使用系统最大档，不是默认字号。
 
-这 19 张画框用于已有流程与侧栏布局参考；本轮新增动效的原生证据见下文“加载动效”。19 张归档截图与上述运行的 XCTest 附件逐字节一致；下载的 `coco-native-screenshots` 压缩包 SHA-256 为 `1bf6155f66bf551421dfa35ead4dbb5126f645a3bbf5fbf376306249c7032809`。
+这些画框用于本轮主流程与侧栏布局验收，逐字节保留 XCTest 原始附件；来源与 SHA-256 见 [provenance.json](native/provenance.json)。动效录屏使用下方单独标注的既有来源。
 
 ## 移动端参考与取舍
 
@@ -72,6 +96,25 @@ PDF 读取前 20 页可提取的文字；扫描 PDF 不进行逐页 OCR，单独
 
 提醒属于用户个人待办，不是 AI 后台自动执行。系统通知受手机权限、专注模式和系统调度影响，未做真机通知验收。取消生成会停止客户端等待；已经到达模型网关的计算可能仍完成并计费。账号退出保留本机聊天；当前没有跨端聊天同步或多人共享项目。
 
+### 从聊天到下一步
+
+第二轮参考 [ChatGPT 移动端交互](https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app) 和 [Claude 听写草稿](https://support.claude.com/en/articles/10065434-use-dictation-on-claude-mobile)，重点缩短复用消息、找到原文、整理下一步的路径。
+
+| 功能 | 操作 | 接口与边界 |
+| --- | --- | --- |
+| 编辑消息 | 用户消息 ⋯ → Edit in new chat → Create draft | 原对话保留；新草稿继承此前上下文、项目和附件；用户再点发送；未完成 AI 回复不会变成完整上下文 |
+| 返回原聊天 | 分支右上 ⋯ → Original Chat | 保存来源聊天与消息 ID；来源已删除时隐藏入口 |
+| 聊天内搜索 | 右上 ⋯ → Find in Chat → 点结果 | 本机文本搜索，最多呈现 100 条结果，点开滚动到原消息 |
+| 行动清单 | 消息 ⋯ → Make checklist | 从项目符号/编号列表提取最多 12 项，跳过代码块；可编辑、增删、勾选后一次保存为跟进事项；纯段落不编造动作 |
+| 编辑跟进 | Library → Tasks → 每项 ⋯ → Edit follow-up | 编辑标题和提醒；完成项不重新安排通知；保留源消息链接 |
+| 系统日历 | 跟进事项 ⋯ → Add to Calendar | 预填原生事件编辑器；用户选择时间/日历后点 Add 才保存；取消不声称创建成功 |
+| 朗读控制 | 消息 Read aloud；输入框上方暂停/继续/停止 | AVSpeechSynthesizer，设置 Voice & reading 选择语速；与听写互斥，不在启动时初始化音频 |
+| 听写语言 | Settings → Voice & reading | System / English / Mandarin Chinese；文字进入草稿，用户审阅后发送 |
+
+日历采用 Apple 的 [无访问权限事件编辑方式](https://developer.apple.com/documentation/eventkit/accessing-calendar-using-eventkit-and-eventkitui)，不请求读取全部日历、不后台写事件。CoCo 不读取系统编辑器中最终修改的日程，也不把清单完成状态与日历事件自动同步。通知权限拒绝时保留编辑器并提示改为无提醒保存。朗读与听写真机音频效果仍需在 iPhone 上复核。
+
+这些原生能力无需新后台或新增供应商 Key。联网搜索、跨设备聊天同步、自动化商户任务和实时双向语音仍需服务端能力、身份和费用策略，当前没有用界面模拟它们已执行。现有 DroneDream 模型网关继续承担真实 AI 的账号、模型目录和计费。
+
 ### 共享模型服务
 
 CoCo 与 DroneDream 为同一套产品；现有 `*_API_KEY_DroneDream` 属于其统一模型费用范围。原生正式接入优先使用既有网关，而不是在 App 包中内置这些密钥。NAVA、MedQA、MyLaptop 仍保持独立。
@@ -82,7 +125,7 @@ CoCo 与 DroneDream 为同一套产品；现有 `*_API_KEY_DroneDream` 属于其
 
 隐私清单同步账号与联网聊天的数据范围：邮箱、用户标识、发送给模型的内容，以及网关计费所用的产品交互记录，用途为 App 功能。原始照片和文件仍只在本机处理。正式公开发布前，集成负责人需核对实际服务端留存与供应商政策，并同步 App Store 隐私详情；本轮没有修改 App Store Connect 的隐私申报。依据 [Apple 数据使用清单说明](https://developer.apple.com/documentation/bundleresources/describing-data-use-in-privacy-manifests)。
 
-这轮不需要新建模型后台。真正的商户下单、飞行执行、跨设备历史同步、外部日历写入仍需要各自的授权与服务；不会把对话里的建议标记成已执行。
+这轮不需要新建模型后台。真正的商户下单、飞行执行、跨设备历史同步、外部服务日历同步仍需要各自的授权与服务；不会把对话里的建议标记成已执行。
 
 
 ## 组件与视觉规则
@@ -139,13 +182,24 @@ CoCo 与 DroneDream 为同一套产品；现有 `*_API_KEY_DroneDream` 属于其
 
 在 Mac 打开 `clients/ios/CoCo.xcodeproj`，选择 Scheme `CoCo`、iPhone 15 Plus 后 Run；命令行入口 `bash Build.sh`。不需要 Node、WebView 或第三方 UI 包。
 
-`.github/workflows/ios-native.yml` 编译未签名模拟器 App 并运行 XCUITest。普通 push/full 导出测试截图；需要重新录制动效时手动选择 `validation=motion`，避免每次功能回归重复录制五种未改动的动效场景。`coco-native-screenshots` 为原生 PNG；`coco-native-iphone-15-plus` 包含 xcresult 和日志。本地下载放在忽略的 `clients/ios/Build/`。上一轮侧栏运行 `46907451536` 的原生编译与五项 XCUITest 全部通过。
+`.github/workflows/ios-native.yml` 编译未签名模拟器 App 并运行 XCUITest。普通 push/full 跑完整测试并导出截图；`workspace` 聚焦工作区持久化、文字提取、重复定位、编辑/清单/搜索、日历/朗读设置五个场景，`regression` 跑既有聊天/附件/任务以及权限、大字号、深色检查。模拟器使用 Apple Silicon `macos-26`。需要重新录制动效时手动选择 `validation=motion`。`coco-native-screenshots` 为原生 PNG；`coco-native-iphone-15-plus` 包含 xcresult 和日志。本地下载放在忽略的 `clients/ios/Build/`。
 
-本轮 `6828ddc` / `46928384258` 编译、录制及四项针对性 XCUITest 全部通过：`testNativePagesAndRecovery`、`testPreparationCanStop`、`testLargeTextKeepsPrimaryActionReachable`、`testDarkAppearance`。新检查确认准备时不提前显示确认按钮、44pt 停止区域、停止后消失、取消状态在进程重启后保留。历史/附件与拒绝麦克风在前一动效提交 `cc2dc537` / `46919015135` 通过，本轮没有重复运行；该较早运行整体失败于停止按钮坐标的浮点误差断言，已修正为 0.01pt 容差并在本轮通过，不将较早运行标为全绿。
+本轮应用代码为 `883cb5a17219d7423d9041d1aa9a7753400a7d23`；后续提交仅调整 UI 测试和截图，没有改变应用源代码。
+
+| 检查 | 结果与证据 |
+| --- | --- |
+| 设备 Release 归档 | [47037252751](https://github.com/ChiZhang-805/CoCo/actions/runs/47037252751) 通过；未签名设备归档、身份/图标及 8 项上传接收人边界检查 |
+| 原有流程回归 | [47038967662](https://github.com/ChiZhang-805/CoCo/actions/runs/47038967662) 6 项通过：任务确认与恢复、历史与附件、停止准备、麦克风拒绝、最大辅助字号、深色 |
+| 新增工作区 | [47043626475](https://github.com/ChiZhang-805/CoCo/actions/runs/47043626475) 5 项通过：工作区持久化、本机文本提取、收藏重复定位、消息编辑/清单/搜索、日历/朗读设置 |
+| 数据与解析 | Swift SSE、旧消息兼容、行动清单解析检查及模拟器编译通过 |
+
+前一轮加载动效的录屏与 Reduce Motion 检查保留在上方独立来源记录中，不将旧录屏称为本轮重新录制。
 
 自动检查覆盖聊天键盘、行内任务恢复与确认、会话搜索/置顶/任务筛选、边缘滑动、侧栏底部入口位置与触控范围、原生文件选择器取消、附件预览与重启恢复、权限拒绝、最大 Dynamic Type 与深色外观（含侧栏）。真实照片库/iCloud 文件提供器、听写音频、VoiceOver 朗读、触感、横屏及 26.5.2 真机视觉仍需设备检查。
 
 ## 交给集成负责人
+
+第二轮新增的分支来源、清单与跟进编辑仍使用同一本地持久化文件；将来同步需保留 UUID 和 parentChatID / parentMessageID，并对已删除的来源保持容错。日历只通过系统编辑器写入，不要求后台日历凭据。不要把 FollowUp 的完成勾选转换成机器人或商户执行成功。
 
 新增共享数据：`ChatProject(id,name,instructions)`、`SavedPrompt(id,title,text)`、`FollowUp(id,chatID,messageID,title,dueDate,completedAt,reminderScheduled)`；消息新增可选的收藏、来源、生成状态、模型和错误字段，旧 JSON 缺字段仍可读取。原生账号和模型网关已接入，后台接口保持不变。下面任务执行接口仍为待集成契约，不能视为已上线。
 
@@ -165,6 +219,8 @@ CoCo 与 DroneDream 为同一套产品；现有 `*_API_KEY_DroneDream` 属于其
 现有处理延迟和固定奶茶内容仅用于本地演示。接服务时将 `demo` 明确传到下游；去掉固定示例匹配与本地模拟延迟，使用真实任务意图和服务响应。加载动效仅绑定服务端实际处理状态，结束、失败、取消立即停止；上传进度有可信字节数时才使用确定进度。会话删除、任务取消、附件删除分别定义服务端语义；删除会话不能悄悄取消实际执行中的任务。重试不能重复支付或物理执行。
 
 ## 交给 macOS 负责人
+
+第二轮建议复用消息编辑的“保留原聊天、新草稿再发送”、来源跳转和清单审阅语义；桌面日历及朗读使用平台能力独立实现，不复用 iOS 的 EventKitUI 控制器。跟进提醒仍由各设备系统调度，当前没有跨端同步。
 
 复用 Library 的 Saved / Tasks / Prompts / Projects 关系与消息分支语义；快捷提示词只填入草稿，提醒只创建待办。模型统一使用 DroneDream 账号、动态目录、assistant grant 和幂等键，不将供应商 key 分发给桌面用户。新建的本机数据尚未同步到 Supabase，跨端同步须确定归属、冲突和删除协议后再接入。
 
