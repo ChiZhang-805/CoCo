@@ -58,7 +58,7 @@ jobs:
             clients/ios/CoCo/MessageReference.swift clients/ios/CoCo/ChatProject.swift clients/ios/CoCo/ProjectNote.swift \
             clients/ios/CoCo/Conversation.swift clients/ios/CoCo/ReplyStyle.swift clients/ios/CoCo/RefineAction.swift \
             clients/ios/CoCo/PromptTemplate.swift clients/ios/CoCo/FollowUp.swift clients/ios/CoCo/FollowUpAgenda.swift \
-            clients/ios/CoCo/AuthFailure.swift clients/ios/CoCo/ChatArchive.swift \
+            clients/ios/CoCo/AuthFailure.swift clients/ios/CoCo/ChatArchive.swift clients/ios/CoCo/SavedPrompt.swift \
             clients/ios/tests/StreamChecks.swift -o clients/ios/Build/StreamChecks
           clients/ios/Build/StreamChecks
       - name: Start loopback authentication fixture
