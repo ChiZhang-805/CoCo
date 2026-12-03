@@ -75,8 +75,15 @@ jobs:
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" build-for-testing | tee clients/ios/Build/xcodebuild.log
       - name: Verify simulator Keychain entitlement
         run: |
-          codesign -d --entitlements - --xml clients/ios/Build/DerivedData/Build/Products/Debug-iphonesimulator/CoCo.app > clients/ios/Build/simulator-entitlements.plist
-          python3 -c 'import plistlib; p=plistlib.load(open("clients/ios/Build/simulator-entitlements.plist","rb")); assert p.get("application-identifier", p.get("com.apple.application-identifier", "")).endswith("com.chizhang.cocobot"), "Simulator signing must identify the app for Keychain access"'
+          # Xcode embeds simulator entitlements in the Mach-O; its ad-hoc code signature is empty.
+          python3 - <<'PY'
+          import pathlib, plistlib, re
+          app = pathlib.Path("clients/ios/Build/DerivedData/Build/Products/Debug-iphonesimulator/CoCo.app/CoCo")
+          entitlements = [plistlib.loads(blob) for blob in re.findall(rb"<plist\b[^>]*>.*?</plist>", app.read_bytes(), re.S)]
+          identifier = "P9N6YYZ7Y9.com.chizhang.cocobot"
+          assert any(p.get("application-identifier") == identifier and identifier in p.get("keychain-access-groups", []) for p in entitlements), "Simulator executable must contain its Keychain access group"
+          print("Simulator executable contains the expected application identity and Keychain group.")
+          PY
       - name: Create iPhone 15 Plus simulator
         id: simulator
         run: |
