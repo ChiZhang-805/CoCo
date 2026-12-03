@@ -34,7 +34,9 @@ final class CoCoUITests: XCTestCase {
     private func signOut(_ app: XCUIApplication) {
         app.buttons["open-sidebar"].tap(); app.buttons["sidebar-settings"].tap()
         app.buttons["DroneDream account"].tap(); app.buttons["sign-out"].tap()
-        app.buttons["Sign out"].lastMatch.tap()
+        let confirmation = app.buttons.matching(NSPredicate(format: "label == %@", "Sign out")).allElementsBoundByIndex.last
+        XCTAssertNotNil(confirmation)
+        confirmation?.tap()
         XCTAssertTrue(app.buttons["auth-submit"].waitForExistence(timeout: 10))
     }
 
