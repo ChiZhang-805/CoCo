@@ -9,6 +9,7 @@ struct ChatMessageView: View {
     @State private var addingFollowUp = false
     @State private var editingMessage = false
     @State private var makingChecklist = false
+    @State private var savingReference = false
     @Environment(\.cocoReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var textSize = 16.0
     let message: ChatMessage
@@ -29,6 +30,7 @@ struct ChatMessageView: View {
                         if message.isSaved == true { Image(systemName: "bookmark.fill").font(.caption).accessibilityLabel("Saved") }
                     }
                 }
+                if let reference = message.reference { ReferenceView(reference: reference) }
                 if task?.status != .processing && !message.text.isEmpty {
                     MarkdownMessageView(text: task?.status == .cancelled ? "Demo stopped. Nothing was ordered." : message.text)
                 }
@@ -45,6 +47,8 @@ struct ChatMessageView: View {
                 }
                 if !message.text.isEmpty && task?.status != .processing {
                     Menu("Message actions", systemImage: "ellipsis") {
+                        Button("Reply with quote", systemImage: "quote.bubble") { store.quote(message, chatID: chatID) }
+                        Button("Save as project note…", systemImage: "doc.text") { savingReference = true }
                         Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text }
                         ShareLink(item: message.text) { Label("Share", systemImage: "square.and.arrow.up") }
                         Button(message.isSaved == true ? "Unsave" : "Save message", systemImage: "bookmark") { store.toggleSaved(message.id) }
@@ -80,6 +84,7 @@ struct ChatMessageView: View {
             if message.role == .assistant { Spacer(minLength: 0) }
         }
         .frame(maxWidth: .infinity, alignment: message.role == .user ? .trailing : .leading)
+        .sheet(isPresented: $savingReference) { SaveProjectNoteView(message: message) }
         .sheet(isPresented: $editingMessage) { EditMessageView(message: message, chatID: chatID) }
         .sheet(isPresented: $makingChecklist) { ChecklistEditor(message: message, chatID: chatID) }
         .sheet(isPresented: $addingFollowUp) { FollowUpEditor(message: message) }

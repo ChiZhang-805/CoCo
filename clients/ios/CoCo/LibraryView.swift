@@ -11,6 +11,9 @@ struct LibraryView: View {
     @State private var addingFollowUp = false
     @State private var editingFollowUp: FollowUp?
     @State private var calendarItem: FollowUp?
+    @State private var fillingPrompt: SavedPrompt?
+    @State private var templateChatID: UUID?
+    @State private var agendaScope = FollowUpAgenda.Scope.all
     private let sections = ["Saved", "Tasks", "Prompts", "Projects"]
 
     init(initialSection: String = "Saved") { _section = State(initialValue: initialSection) }
@@ -51,6 +54,9 @@ struct LibraryView: View {
                     }
                 }
             }
+            .sheet(item: $fillingPrompt) { prompt in
+                PromptFillView(prompt: prompt, chatID: templateChatID ?? store.selectedChatID, inserted: { dismiss() })
+            }
             .sheet(item: $editingPrompt) { PromptEditor(prompt: $0) }
             .sheet(item: $editingProject) { ProjectEditor(project: $0) }
             .sheet(isPresented: $addingFollowUp) { FollowUpEditor() }
@@ -75,12 +81,21 @@ struct LibraryView: View {
     }
 
     @ViewBuilder private var followUps: some View {
-        let items = store.followUps.filter { matches($0.title) }.sorted {
-            if ($0.completedAt == nil) != ($1.completedAt == nil) { return $0.completedAt == nil }
-            return ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture)
+        Section {
+            Picker("Show tasks", selection: $agendaScope) {
+                ForEach(FollowUpAgenda.Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }.accessibilityIdentifier("agenda-filter")
         }
-        if items.isEmpty { ContentUnavailableView("No follow-ups", systemImage: "checklist", description: Text("Turn a message into a next step, or add your own.")) }
-        ForEach(items) { item in
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let groups = FollowUpAgenda.groups(store.followUps.filter { matches($0.title) }, scope: agendaScope, now: context.date)
+            if groups.isEmpty { ContentUnavailableView("Nothing here yet", systemImage: "checklist", description: Text(agendaScope == .today ? "No overdue or scheduled tasks today. Unscheduled tasks are in Anytime under All or Open." : "Add a follow-up or change the filter.")) }
+            ForEach(groups) { group in
+                Section(group.title) { ForEach(group.items) { item in followUpRow(item) } }
+            }
+        }
+    }
+
+    private func followUpRow(_ item: FollowUp) -> some View {
             HStack(spacing: 8) {
                 Button(item.completedAt == nil ? "Complete follow-up" : "Reopen follow-up", systemImage: item.completedAt == nil ? "circle" : "checkmark.circle.fill") {
                     store.toggleFollowUp(item)
@@ -106,13 +121,16 @@ struct LibraryView: View {
                 }.labelStyle(.iconOnly).frame(width: 44, height: 44).accessibilityIdentifier("followup-options")
             }
             .swipeActions { Button("Delete", role: .destructive) { store.deleteFollowUp(item) } }
-        }
     }
 
     @ViewBuilder private var prompts: some View {
         ForEach(store.prompts.filter { matches($0.title + " " + $0.text) }) { prompt in
             HStack {
-                Button { store.insertText(prompt.text); dismiss() } label: {
+                Button {
+                    if let template = try? PromptTemplate(prompt.text), !template.fields.isEmpty {
+                        templateChatID = store.selectedChatID; fillingPrompt = prompt
+                    } else if store.insertText(prompt.text) { dismiss() }
+                } label: {
                     Label(prompt.title, systemImage: "text.bubble").foregroundStyle(.primary).frame(minHeight: 44)
                 }.buttonStyle(.plain)
                 Spacer()

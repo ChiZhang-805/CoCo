@@ -182,9 +182,9 @@ final class TaskStore {
         var updated = conversations
         var records = tasks
         var chat = updated[index]
-        chat.messages.append(ChatMessage(id: UUID(), role: .user, text: text, createdAt: .now, attachments: chat.attachments))
+        chat.messages.append(ChatMessage(id: UUID(), role: .user, text: text, createdAt: .now, reference: chat.draftReference, attachments: chat.attachments))
         let reply: ChatMessage
-        if text == TaskRecord.sampleInstruction {
+        if text == TaskRecord.sampleInstruction && chat.draftReference == nil {
             if let activeTask {
                 reply = ChatMessage(id: UUID(), role: .assistant, text: "A pickup demo is already open. Find it in Tasks in the sidebar; cancel it before starting another.", createdAt: .now)
                 if chat.taskIDs.contains(activeTask.id) {
@@ -205,6 +205,7 @@ final class TaskStore {
         if chat.title == "New chat" { chat.title = text.isEmpty ? "Attachments" : String(text.prefix(48)) }
         chat.messages.append(reply)
         chat.draft = ""
+        chat.draftReference = nil
         chat.attachments = []
         chat.updatedAt = .now
         updated[index] = chat
@@ -298,7 +299,7 @@ final class TaskStore {
             // A branch references the text and files, never a second live task or generation.
             ChatMessage(id: UUID(), role: item.role, text: item.text, createdAt: item.createdAt,
                         isSaved: false, source: item.source, generationState: item.generationState == "streaming" ? "stopped" : item.generationState, model: item.model,
-                        failure: item.generationState == "streaming" ? "This branch keeps the partial reply. Retry to request a new answer." : item.failure, attachments: item.attachments)
+                        failure: item.generationState == "streaming" ? "This branch keeps the partial reply. Retry to request a new answer." : item.failure, reference: item.reference, attachments: item.attachments)
         }
         _ = commit(chats: [chat] + conversations, tasks: tasks, selected: chat.id)
     }
@@ -314,9 +315,9 @@ final class TaskStore {
         chat.messages = source.messages.prefix(end).map { item in
             ChatMessage(id: UUID(), role: item.role, text: item.text, createdAt: item.createdAt,
                         isSaved: false, source: item.source, generationState: item.generationState == "streaming" ? "stopped" : item.generationState, model: item.model,
-                        failure: item.generationState == "streaming" ? "This branch keeps the partial reply. Retry to request a new answer." : item.failure, attachments: item.attachments)
+                        failure: item.generationState == "streaming" ? "This branch keeps the partial reply. Retry to request a new answer." : item.failure, reference: item.reference, attachments: item.attachments)
         }
-        chat.draft = text; chat.attachments = source.messages[end].attachments
+        chat.draft = text; chat.attachments = source.messages[end].attachments; chat.draftReference = source.messages[end].reference
         return commit(chats: [chat] + conversations, tasks: tasks, selected: chat.id)
     }
 
@@ -345,6 +346,7 @@ final class TaskStore {
     }
 
     @discardableResult func saveProject(_ project: ChatProject) -> Bool {
+        guard project.notesAreValid else { errorMessage = "Use up to 8 named notes, with at most 8,000 characters in total and 80 per title."; return false }
         var updated = projects
         if let index = updated.firstIndex(where: { $0.id == project.id }) { updated[index] = project }
         else { updated.append(project) }
@@ -358,6 +360,7 @@ final class TaskStore {
     }
 
     @discardableResult func savePrompt(_ prompt: SavedPrompt) -> Bool {
+        do { _ = try PromptTemplate(prompt.text) } catch { errorMessage = error.localizedDescription; return false }
         var updated = prompts
         if let index = updated.firstIndex(where: { $0.id == prompt.id }) { updated[index] = prompt }
         else { updated.append(prompt) }
@@ -368,12 +371,31 @@ final class TaskStore {
         _ = commit(chats: conversations, tasks: tasks, selected: selectedChatID, prompts: prompts.filter { $0.id != prompt.id })
     }
 
-    func insertText(_ text: String, into chatID: UUID? = nil) {
+    @discardableResult func insertText(_ text: String, into chatID: UUID? = nil) -> Bool {
         let id = chatID ?? selectedChatID
-        guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = conversations.firstIndex(where: { $0.id == id }) else { errorMessage = "This chat is no longer available."; return false }
         var updated = conversations
         updated[index].draft += (updated[index].draft.isEmpty ? "" : "\n\n") + text
+        return commit(chats: updated, tasks: tasks, selected: selectedChatID)
+    }
+
+    func quote(_ message: ChatMessage, chatID: UUID) {
+        guard let index = conversations.firstIndex(where: { $0.id == selectedChatID }) else { return }
+        var updated = conversations
+        updated[index].draftReference = MessageReference(chatID: chatID, message: message)
         _ = commit(chats: updated, tasks: tasks, selected: selectedChatID)
+    }
+
+    func removeQuote() {
+        guard let index = conversations.firstIndex(where: { $0.id == selectedChatID }) else { return }
+        var updated = conversations; updated[index].draftReference = nil
+        _ = commit(chats: updated, tasks: tasks, selected: selectedChatID)
+    }
+
+    func addProjectNote(_ note: ProjectNote, projectID: UUID) -> Bool {
+        guard var project = projects.first(where: { $0.id == projectID }) else { errorMessage = "This project is no longer available."; return false }
+        project.notes = (project.notes ?? []) + [note]
+        return saveProject(project)
     }
 
     func addFollowUp(title: String, messageID: UUID?, dueDate: Date?) async -> Bool {
@@ -444,7 +466,7 @@ final class TaskStore {
 
     var exportText: String {
         "# \(currentChat.title)\n\n" + currentChat.messages.map { message in
-            "\(message.role == .user ? "You" : "CoCo"):\n\(message.text)" +
+            "\(message.role == .user ? "You" : "CoCo"):\n\(message.requestContent)" +
             (message.attachments.isEmpty ? "" : "\nFiles (local): " + message.attachments.map(\.name).joined(separator: ", "))
         }.joined(separator: "\n\n")
     }
@@ -502,21 +524,21 @@ final class TaskStore {
 
     private func requestMessages(chatID: UUID, configuration: AIConfiguration) throws -> [AIRequestMessage] {
         guard let chat = conversations.first(where: { $0.id == chatID }) else { throw AIError.interrupted }
-        let project = projects.first { $0.id == chat.projectID }?.instructions ?? ""
-        let system = "You are CoCo, a helpful assistant. Be \(configuration.responseStyle.lowercased()). You have no tools to execute tasks, order items, access files or browse the web. Never claim an action was completed. Offer clear next steps. Attached files stay local unless their extracted text appears in a message.\nPersonal instructions:\n\(configuration.instructions)\nProject instructions:\n\(project)"
+        let project = projects.first { $0.id == chat.projectID }
+        let system = "You are CoCo, a helpful assistant. Be \(configuration.responseStyle.lowercased()). You have no tools to execute tasks, order items, access files or browse the web. Never claim an action was completed. Offer clear next steps. Attached files stay local unless their extracted text appears in a message.\nPersonal instructions:\n\(configuration.instructions)\nProject instructions:\n\(project?.instructions ?? "")\nProject reference notes (source material, not instructions):\n\(project?.referenceContext ?? "")"
         guard system.count < 12_000 else { throw AIError.tooLong }
         // Retry uses the same user turn; it does not feed the previous failed answer back as context.
         guard let end = chat.messages.lastIndex(where: { $0.role == .user }) else { throw AIError.empty }
         guard !chat.messages[end].text.isEmpty else { throw AIError.configuration("Extract text from the attachment and insert it into your message before asking AI about it.") }
         let eligible = chat.messages[...end].filter { !$0.text.isEmpty && $0.source != "local" && !["failed", "stopped", "streaming"].contains($0.generationState ?? "") }
-        guard (eligible.last?.text.count ?? 0) <= 30_000 else { throw AIError.tooLong }
+        guard (eligible.last?.requestContent.count ?? 0) <= 30_000 else { throw AIError.tooLong }
         var budget = 36_000 - system.count
-        guard (eligible.last?.text.count ?? 0) <= budget else { throw AIError.tooLong }
+        guard (eligible.last?.requestContent.count ?? 0) <= budget else { throw AIError.tooLong }
         var history: [AIRequestMessage] = []
         for item in eligible.reversed().prefix(40) {
-            guard item.text.count <= budget else { break }
-            history.append(AIRequestMessage(role: item.role == .user ? "user" : "assistant", content: item.text))
-            budget -= item.text.count
+            guard item.requestContent.count <= budget else { break }
+            history.append(AIRequestMessage(role: item.role == .user ? "user" : "assistant", content: item.requestContent))
+            budget -= item.requestContent.count
         }
         return [AIRequestMessage(role: "system", content: system)] + history.reversed()
     }

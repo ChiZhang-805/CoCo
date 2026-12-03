@@ -10,10 +10,11 @@ struct Conversation: Codable, Identifiable, Equatable {
     var parentMessageID: UUID?
     var projectID: UUID?
     var archivedAt: Date?
+    var draftReference: MessageReference?
     var draft = ""
     var attachments: [ChatAttachment] = []
     var messages: [ChatMessage] = []
 
     var taskIDs: [UUID] { messages.compactMap(\.taskID) }
-    var isEmpty: Bool { messages.isEmpty && draft.isEmpty && attachments.isEmpty }
+    var isEmpty: Bool { messages.isEmpty && draft.isEmpty && attachments.isEmpty && draftReference == nil }
 }

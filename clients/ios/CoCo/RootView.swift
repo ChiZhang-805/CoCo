@@ -13,6 +13,7 @@ struct RootView: View {
     @State private var settingsPresented = false
     @State private var libraryPresented = false
     @State private var searchPresented = false
+    @State private var editingProject: ChatProject?
     @State private var devicePresented = false
     @State private var renaming = false
     @State private var deleting = false
@@ -37,6 +38,9 @@ struct RootView: View {
                                         .disabled(store.currentChat.isEmpty)
                                     Button(store.currentChat.isPinned ? "Unpin Chat" : "Pin Chat", systemImage: "pin") { store.togglePin() }
                                         .disabled(store.currentChat.isEmpty)
+                                    if let project = store.projects.first(where: { $0.id == store.currentChat.projectID }) {
+                                        Button("Project context…", systemImage: "doc.text") { editingProject = project }
+                                    }
                                     Menu("Project", systemImage: "folder") {
                                         Button("No project") { store.assignProject(nil) }
                                         ForEach(store.projects) { project in Button(project.name) { store.assignProject(project.id) } }
@@ -95,6 +99,7 @@ struct RootView: View {
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: sidebarShown)
         }
+        .sheet(item: $editingProject) { ProjectEditor(project: $0) }
         .sheet(isPresented: $searchPresented) { ChatSearchView(chatID: store.selectedChatID) }
         .sheet(isPresented: $libraryPresented) { LibraryView() }
         .sheet(isPresented: $settingsPresented) { SettingsView() }

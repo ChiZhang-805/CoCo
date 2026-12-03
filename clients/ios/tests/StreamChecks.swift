@@ -41,6 +41,38 @@ import Foundation
         try expect(ChecklistSuggestions.from(list) == ["Review route", "Pack charger", "Call Sam", "Check weather"], "Checklist selection excludes prose and fenced code and deduplicates")
         try expect(ChecklistSuggestions.from((1...20).map { "- Step \($0)" }.joined(separator: "\n")).count == 12, "Checklist cap")
         try expect(ChecklistSuggestions.from("Plain prose").isEmpty, "No invented tasks from prose")
-        print("PASS: checklist parsing and bounds; SSE framing, Unicode, malformed provider errors, endpoint validation, and legacy message persistence")
+        let template = try PromptTemplate("Explain {{topic}} to {{ audience }}; revisit {{topic}}.")
+        try expect(template.fields == ["topic", "audience"], "Fields ordered and deduplicated")
+        let filled = try template.render(["topic": "{{audience}}", "audience": "students"])
+        try expect(filled == "Explain {{audience}} to students; revisit {{audience}}.", "User values never recursively expanded")
+        do { _ = try template.render(["topic": "x"]); throw NSError(domain: "Missing field accepted", code: 1) } catch PromptTemplate.Issue.missing { }
+        for invalid in ["{{}}", "{{a", "x }}", "{{a!}}", "{{a{{b}}"] {
+            do { _ = try PromptTemplate(invalid); throw NSError(domain: "Invalid placeholder accepted", code: 1) } catch PromptTemplate.Issue.invalid { }
+        }
+        do { _ = try PromptTemplate((1...9).map { "{{field\($0)}}" }.joined()); throw NSError(domain: "Too many fields accepted", code: 1) } catch PromptTemplate.Issue.tooMany { }
+        do { _ = try template.render(["topic": String(repeating: "x", count: 20_000), "audience": "a"]); throw NSError(domain: "Oversized draft accepted", code: 1) } catch PromptTemplate.Issue.tooLong { }
+        let reference = MessageReference(chatID: UUID(), message: message)
+        var quoted = message; quoted.reference = reference; quoted.text = "Why?"
+        try expect(quoted.requestContent.contains("> Original") && quoted.requestContent.hasSuffix("Why?"), "Actual model content includes quote and current question")
+        let restoredQuote = try JSONDecoder().decode(ChatMessage.self, from: JSONEncoder().encode(quoted))
+        try expect(restoredQuote == quoted, "Quote persistence")
+        var long = message; long.text = String(repeating: "👨‍👩‍👧‍👦", count: 4_001)
+        let excerpt = MessageReference(chatID: UUID(), message: long)
+        try expect(excerpt.isExcerpt && excerpt.text.count == 4_000, "Excerpt bound preserves graphemes")
+        let legacyProject = #"{"id":"11111111-1111-1111-1111-111111111111","name":"Original","instructions":"Keep concise"}"#
+        var project = try JSONDecoder().decode(ChatProject.self, from: Data(legacyProject.utf8))
+        try expect(project.notes == nil && project.referenceContext.isEmpty, "Legacy projects remain readable")
+        project.notes = [ProjectNote(title: "Route", text: "Use east gate"), ProjectNote(title: "Private", text: "Excluded", isEnabled: false)]
+        try expect(project.notesAreValid && project.referenceContext.contains("east gate") && !project.referenceContext.contains("Excluded"), "Disabled notes never included")
+        project.notes?.append(ProjectNote(title: "Large", text: String(repeating: "a", count: 8_000)))
+        try expect(!project.notesAreValid, "Project context budget counts disabled notes and titles")
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: 12))!
+        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+        let chatID = UUID()
+        let agenda = [FollowUp(chatID: chatID, title: "Overdue", dueDate: now.addingTimeInterval(-60)), FollowUp(chatID: chatID, title: "Today", dueDate: now.addingTimeInterval(60)), FollowUp(chatID: chatID, title: "Tomorrow", dueDate: midnight), FollowUp(chatID: chatID, title: "Anytime"), FollowUp(chatID: chatID, title: "Done", completedAt: now)]
+        try expect(FollowUpAgenda.groups(agenda, scope: .today, now: now, calendar: calendar).flatMap(\.items).map(\.title) == ["Overdue", "Today"], "Today includes overdue, excludes next day across DST")
+        try expect(FollowUpAgenda.groups(agenda, scope: .all, now: now, calendar: calendar).map(\.title) == ["Overdue", "Today", "Upcoming", "Anytime", "Completed"], "Agenda groups complete and unscheduled separately")
+        print("PASS: templates, quoted context, note privacy/budgets, agenda/DST, legacy persistence, checklist and SSE")
     }
 }

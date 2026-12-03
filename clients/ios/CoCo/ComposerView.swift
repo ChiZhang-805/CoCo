@@ -54,6 +54,7 @@ struct ComposerView: View {
                 .foregroundStyle(Color("SecondaryText"))
             }
             VStack(spacing: 8) {
+                if let reference = store.currentChat.draftReference { ReferenceView(reference: reference, remove: { store.removeQuote() }) }
                 if !store.currentChat.attachments.isEmpty {
                     ScrollView(.horizontal) {
                         HStack(spacing: 8) {
@@ -111,6 +112,10 @@ struct ComposerView: View {
             }
             .padding(10)
             .background(Color("Surface"), in: .rect(cornerRadius: 26))
+            if let project = store.projects.first(where: { $0.id == store.currentChat.projectID }) {
+                Text("\(project.name) · \((project.notes ?? []).filter(\.isEnabled).count) reference notes enabled")
+                    .font(.caption2).foregroundStyle(Color("SecondaryText")).lineLimit(2)
+            }
             Text(store.currentChat.attachments.isEmpty ? ((ai.configuration.enabled ? ai.isReady : account.isReady) ? "AI · Recent context only · Check important details" : "On this iPhone · AI not connected") : "\(store.currentChat.attachments.count)/4 files · Extract text to send")
                 .font(.caption2).foregroundStyle(Color("SecondaryText"))
                 .frame(maxWidth: .infinity)

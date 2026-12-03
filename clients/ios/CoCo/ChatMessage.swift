@@ -12,5 +12,6 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     var generationState: String?
     var model: String?
     var failure: String?
+    var reference: MessageReference?
     var attachments: [ChatAttachment] = []
 }

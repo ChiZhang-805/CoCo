@@ -13,7 +13,7 @@ struct PromptEditor: View {
         NavigationStack {
             Form {
                 TextField("Shortcut name", text: $prompt.title).accessibilityIdentifier("prompt-title")
-                Section("Prompt") { TextEditor(text: $prompt.text).frame(minHeight: 180).accessibilityIdentifier("prompt-text") }
+                Section { TextEditor(text: $prompt.text).frame(minHeight: 180).accessibilityIdentifier("prompt-text") } header: { Text("Prompt") } footer: { Text("Use {{topic}} or {{audience}} for fields to fill each time. Up to 8 fields. Inserting a shortcut never sends it automatically.") }
             }
             .navigationTitle("Prompt shortcut").navigationBarTitleDisplayMode(.inline)
             .alert("Couldn’t save", isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } })) { Button("OK") { issue = nil } } message: { Text(issue ?? "") }

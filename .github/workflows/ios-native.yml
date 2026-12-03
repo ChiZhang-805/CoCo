@@ -55,6 +55,8 @@ jobs:
           swiftc -swift-version 6 -target "$(uname -m)-apple-macos26.0" \
             clients/ios/CoCo/AIStream.swift clients/ios/CoCo/AIConfiguration.swift \
             clients/ios/CoCo/ChatMessage.swift clients/ios/CoCo/ChatAttachment.swift clients/ios/CoCo/ChecklistSuggestions.swift \
+            clients/ios/CoCo/MessageReference.swift clients/ios/CoCo/ChatProject.swift clients/ios/CoCo/ProjectNote.swift \
+            clients/ios/CoCo/PromptTemplate.swift clients/ios/CoCo/FollowUp.swift clients/ios/CoCo/FollowUpAgenda.swift \
             clients/ios/tests/StreamChecks.swift -o clients/ios/Build/StreamChecks
           clients/ios/Build/StreamChecks
       - name: Compile app and UI tests
@@ -114,10 +116,10 @@ jobs:
           SKIP=(-skip-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable -skip-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft -skip-testing:CoCoUITests/CoCoUITests/testDarkAppearance)
           if [ "$VALIDATION" = motion ]; then SKIP+=(-skip-testing:CoCoUITests/CoCoUITests/testChatHistoryAndAttachments); fi
           if [ "$VALIDATION" = regression ]; then
-            SKIP+=(-skip-testing:CoCoUITests/CoCoUITests/testWorkspaceToolsAndPersistence -skip-testing:CoCoUITests/CoCoUITests/testLocalAttachmentTextExtraction -skip-testing:CoCoUITests/CoCoUITests/testSavedMessageReopensAtOriginal -skip-testing:CoCoUITests/CoCoUITests/testChatEditingSearchAndChecklist -skip-testing:CoCoUITests/CoCoUITests/testCalendarAndReadingSettings)
+            SKIP+=(-skip-testing:CoCoUITests/CoCoUITests/testQuotedDraftAndTemplate -skip-testing:CoCoUITests/CoCoUITests/testWorkspaceToolsAndPersistence -skip-testing:CoCoUITests/CoCoUITests/testLocalAttachmentTextExtraction -skip-testing:CoCoUITests/CoCoUITests/testSavedMessageReopensAtOriginal -skip-testing:CoCoUITests/CoCoUITests/testChatEditingSearchAndChecklist -skip-testing:CoCoUITests/CoCoUITests/testCalendarAndReadingSettings)
           fi
           if [ "$VALIDATION" = workspace ]; then
-            SKIP=(-only-testing:CoCoUITests/CoCoUITests/testWorkspaceToolsAndPersistence -only-testing:CoCoUITests/CoCoUITests/testLocalAttachmentTextExtraction -only-testing:CoCoUITests/CoCoUITests/testSavedMessageReopensAtOriginal -only-testing:CoCoUITests/CoCoUITests/testChatEditingSearchAndChecklist -only-testing:CoCoUITests/CoCoUITests/testCalendarAndReadingSettings)
+            SKIP=(-only-testing:CoCoUITests/CoCoUITests/testQuotedDraftAndTemplate -only-testing:CoCoUITests/CoCoUITests/testWorkspaceToolsAndPersistence -only-testing:CoCoUITests/CoCoUITests/testLocalAttachmentTextExtraction -only-testing:CoCoUITests/CoCoUITests/testSavedMessageReopensAtOriginal -only-testing:CoCoUITests/CoCoUITests/testChatEditingSearchAndChecklist -only-testing:CoCoUITests/CoCoUITests/testCalendarAndReadingSettings)
           fi
           xcodebuild -project clients/ios/CoCo.xcodeproj -scheme CoCo \
             -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" \
