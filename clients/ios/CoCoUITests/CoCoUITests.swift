@@ -164,8 +164,15 @@ final class CoCoUITests: XCTestCase {
     }
 
     private func openLibrary(_ app: XCUIApplication) {
-        app.buttons["open-sidebar"].tap()
-        app.buttons["open-library"].tap()
+        let sidebar = app.buttons["open-sidebar"]
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 10))
+        sidebar.tap()
+        let library = app.buttons["open-library"]
+        // A native sheet can still be completing dismissal when its underlying toolbar reappears.
+        // Opening the drawer is idempotent; retry navigation only, never a save/send operation.
+        if !library.waitForExistence(timeout: 5), sidebar.isHittable { sidebar.tap() }
+        XCTAssertTrue(library.waitForExistence(timeout: 10))
+        library.tap()
         XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5))
     }
 
@@ -264,6 +271,7 @@ final class CoCoUITests: XCTestCase {
         XCTAssertEqual(app.buttons["save-checklist"].label, "Add 2")
         capture("make-checklist")
         app.buttons["save-checklist"].tap()
+        XCTAssertTrue(app.buttons["save-checklist"].waitForNonExistence(timeout: 10))
         openLibrary(app); app.buttons["Tasks"].tap()
         XCTAssertEqual(app.buttons.matching(identifier: "complete-followup").count, 2)
         app.buttons.matching(identifier: "followup-options").firstMatch.tap(); app.buttons["Edit follow-up"].tap()
