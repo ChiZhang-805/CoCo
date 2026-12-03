@@ -242,9 +242,16 @@ final class CoCoUITests: XCTestCase {
         restored.buttons["Tasks"].tap(); restored.buttons["library-add"].tap()
         let title = restored.textFields["followup-title"].exists ? restored.textFields["followup-title"] : restored.textViews["followup-title"]
         title.tap(); title.typeText("Check the meeting point")
-        restored.switches["schedule-followup"].tap()
+        let schedule = restored.switches["schedule-followup"]
+        XCTAssertTrue(schedule.waitForExistence(timeout: 5))
+        // The accessibility frame includes the label; target the actual switch thumb.
+        schedule.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(schedule.value as? String, "1")
+        XCTAssertTrue(restored.switches["Remind me"].waitForExistence(timeout: 5))
+        XCTAssertEqual(restored.switches["Remind me"].value as? String, "0")
         restored.buttons["save-followup"].tap()
         XCTAssertTrue(restored.buttons["complete-followup"].waitForExistence(timeout: 5))
+        XCTAssertFalse(restored.staticTexts["Anytime"].exists, "The date must survive saving and appear in the agenda")
         capture("followup-agenda")
         XCTAssertFalse(restored.alerts.firstMatch.exists, "Scheduling alone must not request notification permission")
         restored.buttons["complete-followup"].tap()
