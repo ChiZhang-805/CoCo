@@ -7,6 +7,7 @@ struct FollowUpEditor: View {
     let existing: FollowUp?
     @State private var title: String
     @State private var remind = false
+    @State private var hasDate = false
     @State private var date = Date.now.addingTimeInterval(3600)
     @State private var saving = false
     @State private var issue: String?
@@ -14,8 +15,9 @@ struct FollowUpEditor: View {
     init(message: ChatMessage? = nil, existing: FollowUp? = nil) {
         self.message = message
         self.existing = existing
+        _hasDate = State(initialValue: existing?.dueDate != nil)
         _remind = State(initialValue: existing?.reminderScheduled == true && existing?.completedAt == nil)
-        _date = State(initialValue: max(existing?.dueDate ?? .now.addingTimeInterval(3600), .now.addingTimeInterval(60)))
+        _date = State(initialValue: existing?.dueDate ?? .now.addingTimeInterval(3600))
         _title = State(initialValue: existing?.title ?? String((message?.text.components(separatedBy: "\n").first ?? "").prefix(120)))
     }
 
@@ -24,10 +26,13 @@ struct FollowUpEditor: View {
             Form {
                 TextField("What’s next?", text: $title, axis: .vertical).accessibilityIdentifier("followup-title")
                 Section {
-                    Toggle("Remind me", isOn: $remind).disabled(existing?.completedAt != nil)
-                    if remind { DatePicker("When", selection: $date, in: Date.now...) }
+                    Toggle("Schedule a date", isOn: $hasDate).disabled(existing?.completedAt != nil).accessibilityIdentifier("schedule-followup")
+                    if hasDate {
+                        DatePicker("When", selection: $date).disabled(existing?.completedAt != nil)
+                        Toggle("Remind me", isOn: $remind).disabled(existing?.completedAt != nil)
+                    }
                 } footer: {
-                    Text("A personal follow-up, linked to this chat. CoCo won’t perform it automatically.")
+                    Text("Dates organize your agenda without notification access. Turn on Remind me for an alert. CoCo won’t perform the task automatically.")
                 }
             }
             .navigationTitle("Follow-up").navigationBarTitleDisplayMode(.inline)
@@ -39,8 +44,8 @@ struct FollowUpEditor: View {
                         Task {
                             let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
                             let saved: Bool
-                            if let existing { saved = await store.updateFollowUp(existing, title: cleanTitle, dueDate: remind ? date : nil) }
-                            else { saved = await store.addFollowUp(title: cleanTitle, messageID: message?.id, dueDate: remind ? date : nil) }
+                            if let existing { saved = await store.updateFollowUp(existing, title: cleanTitle, dueDate: hasDate ? date : nil, remind: hasDate && remind) }
+                            else { saved = await store.addFollowUp(title: cleanTitle, messageID: message?.id, dueDate: hasDate ? date : nil, remind: hasDate && remind) }
                             if saved { dismiss() }
                             else { issue = store.errorMessage; store.errorMessage = nil }
                             saving = false

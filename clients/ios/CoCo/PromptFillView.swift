@@ -10,6 +10,10 @@ struct PromptFillView: View {
     @State private var issue: String?
     private var template: PromptTemplate? { try? PromptTemplate(prompt.text) }
     private var preview: String? { try? template?.render(values) }
+    private var validationIssue: String? {
+        guard let template, template.fields.allSatisfy({ !(values[$0] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else { return nil }
+        do { _ = try template.render(values); return nil } catch { return error.localizedDescription }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -22,7 +26,7 @@ struct PromptFillView: View {
                 Section("Draft preview") {
                     Text(preview ?? prompt.text).textSelection(.enabled).font(.body)
                 }
-                if values.values.contains(where: { $0.count > 20_000 }) { Text("Shorten the details to keep the filled draft within 20,000 characters.").font(.footnote) }
+                if let validationIssue { Text(validationIssue).font(.footnote).foregroundStyle(.secondary) }
                 Text("Inserts into your draft. Review it before sending.").font(.footnote).foregroundStyle(.secondary)
             }
             .navigationTitle(prompt.title).navigationBarTitleDisplayMode(.inline)

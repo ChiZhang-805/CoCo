@@ -9,7 +9,7 @@ enum AIError: LocalizedError {
         case .malformed: "This endpoint did not return a supported text stream. Use a Chat Completions endpoint."
         case .interrupted: "The connection ended before the reply finished. Your partial reply is saved."
         case .empty: "The provider returned no text. Try another model or retry."
-        case .tooLong: "This request is too long. Shorten the latest message or project instructions."
+        case .tooLong: "This request is too long. Shorten the latest message, quoted reference or project context."
         }
     }
 }

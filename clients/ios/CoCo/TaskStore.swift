@@ -398,11 +398,11 @@ final class TaskStore {
         return saveProject(project)
     }
 
-    func addFollowUp(title: String, messageID: UUID?, dueDate: Date?) async -> Bool {
+    func addFollowUp(title: String, messageID: UUID?, dueDate: Date?, remind: Bool) async -> Bool {
         let chatID = selectedChatID
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         var item = FollowUp(chatID: chatID, messageID: messageID, title: title, dueDate: dueDate)
-        if dueDate != nil {
+        if dueDate != nil && remind {
             do { try await ReminderService.shared.schedule(item); item.reminderScheduled = true }
             catch { errorMessage = error.localizedDescription; return false }
         }
@@ -414,13 +414,13 @@ final class TaskStore {
         return true
     }
 
-    func updateFollowUp(_ original: FollowUp, title: String, dueDate: Date?) async -> Bool {
+    func updateFollowUp(_ original: FollowUp, title: String, dueDate: Date?, remind: Bool) async -> Bool {
         guard let old = followUps.first(where: { $0.id == original.id }), !title.isEmpty else { return false }
         var item = old
         item.title = String(title.prefix(200))
         item.dueDate = old.completedAt == nil ? dueDate : old.dueDate
         item.reminderScheduled = false
-        if item.completedAt == nil, item.dueDate != nil {
+        if item.completedAt == nil, item.dueDate != nil, remind {
             do { try await ReminderService.shared.schedule(item); item.reminderScheduled = true }
             catch { errorMessage = error.localizedDescription; return false }
         }

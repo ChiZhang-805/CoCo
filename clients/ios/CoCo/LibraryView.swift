@@ -13,6 +13,7 @@ struct LibraryView: View {
     @State private var calendarItem: FollowUp?
     @State private var fillingPrompt: SavedPrompt?
     @State private var templateChatID: UUID?
+    @State private var promptIssue: String?
     @State private var agendaScope = FollowUpAgenda.Scope.all
     private let sections = ["Saved", "Tasks", "Prompts", "Projects"]
 
@@ -54,6 +55,7 @@ struct LibraryView: View {
                     }
                 }
             }
+            .alert("Couldn’t use shortcut", isPresented: Binding(get: { promptIssue != nil }, set: { if !$0 { promptIssue = nil } })) { Button("OK") { promptIssue = nil } } message: { Text(promptIssue ?? "") }
             .sheet(item: $fillingPrompt) { prompt in
                 PromptFillView(prompt: prompt, chatID: templateChatID ?? store.selectedChatID, inserted: { dismiss() })
             }
@@ -127,9 +129,12 @@ struct LibraryView: View {
         ForEach(store.prompts.filter { matches($0.title + " " + $0.text) }) { prompt in
             HStack {
                 Button {
-                    if let template = try? PromptTemplate(prompt.text), !template.fields.isEmpty {
-                        templateChatID = store.selectedChatID; fillingPrompt = prompt
-                    } else if store.insertText(prompt.text) { dismiss() }
+                    do {
+                        let template = try PromptTemplate(prompt.text)
+                        if !template.fields.isEmpty { templateChatID = store.selectedChatID; fillingPrompt = prompt }
+                        else if store.insertText(prompt.text) { dismiss() }
+                        else { promptIssue = store.errorMessage; store.errorMessage = nil }
+                    } catch { promptIssue = error.localizedDescription }
                 } label: {
                     Label(prompt.title, systemImage: "text.bubble").foregroundStyle(.primary).frame(minHeight: 44)
                 }.buttonStyle(.plain)

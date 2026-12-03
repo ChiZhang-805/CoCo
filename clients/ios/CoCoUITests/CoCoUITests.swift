@@ -242,9 +242,11 @@ final class CoCoUITests: XCTestCase {
         restored.buttons["Tasks"].tap(); restored.buttons["library-add"].tap()
         let title = restored.textFields["followup-title"].exists ? restored.textFields["followup-title"] : restored.textViews["followup-title"]
         title.tap(); title.typeText("Check the meeting point")
+        restored.switches["schedule-followup"].tap()
         restored.buttons["save-followup"].tap()
         XCTAssertTrue(restored.buttons["complete-followup"].waitForExistence(timeout: 5))
         capture("followup-agenda")
+        XCTAssertFalse(restored.alerts.firstMatch.exists, "Scheduling alone must not request notification permission")
         restored.buttons["complete-followup"].tap()
         restored.buttons["agenda-filter"].tap(); restored.buttons["Open"].tap()
         XCTAssertFalse(restored.buttons["complete-followup"].exists)
