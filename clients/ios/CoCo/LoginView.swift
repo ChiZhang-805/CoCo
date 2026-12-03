@@ -54,7 +54,7 @@ struct LoginView: View {
                                     .focused($focus, equals: .password).submitLabel(.go)
                                     .onSubmit { submit() }.accessibilityIdentifier("auth-password")
                                 Button(showPassword ? "Hide password" : "Show password", systemImage: showPassword ? "eye.slash" : "eye") { showPassword.toggle() }
-                                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                                    .labelStyle(.iconOnly).font(.system(size: 20)).frame(width: 44, height: 44)
                             }.padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 6)
                         } else if codeSent {
                             Divider().padding(.horizontal, 16)
