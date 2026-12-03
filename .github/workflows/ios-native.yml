@@ -72,7 +72,11 @@ jobs:
           xcodebuild -project clients/ios/CoCo.xcodeproj -scheme CoCo \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath clients/ios/Build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO build-for-testing | tee clients/ios/Build/xcodebuild.log
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" build-for-testing | tee clients/ios/Build/xcodebuild.log
+      - name: Verify simulator Keychain entitlement
+        run: |
+          codesign -d --entitlements :- clients/ios/Build/DerivedData/Build/Products/Debug-iphonesimulator/CoCo.app > clients/ios/Build/simulator-entitlements.plist
+          python3 -c 'import plistlib; p=plistlib.load(open("clients/ios/Build/simulator-entitlements.plist","rb")); assert p.get("application-identifier", p.get("com.apple.application-identifier", "")).endswith("com.chizhang.cocobot"), "Simulator signing must identify the app for Keychain access"'
       - name: Create iPhone 15 Plus simulator
         id: simulator
         run: |
@@ -128,7 +132,7 @@ jobs:
             -derivedDataPath clients/ios/Build/DerivedData \
             -resultBundlePath clients/ios/Build/Interaction.xcresult \
             "${SKIP[@]}" \
-            CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/interaction.log
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" test-without-building | tee clients/ios/Build/interaction.log
       - name: Preserve native test logs
         uses: actions/upload-artifact@v4
         if: always()
@@ -149,7 +153,7 @@ jobs:
             -derivedDataPath clients/ios/Build/DerivedData \
             -resultBundlePath clients/ios/Build/Permission.xcresult \
             -only-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
-            CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/permission.log
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" test-without-building | tee clients/ios/Build/permission.log
       - name: Check largest Dynamic Type
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' }}
         env:
@@ -164,7 +168,7 @@ jobs:
             -derivedDataPath clients/ios/Build/DerivedData \
             -resultBundlePath clients/ios/Build/Accessibility.xcresult \
             -only-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable \
-            CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/accessibility.log
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" test-without-building | tee clients/ios/Build/accessibility.log
       - name: Check native dark appearance
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' }}
         env:
@@ -179,7 +183,7 @@ jobs:
             -derivedDataPath clients/ios/Build/DerivedData \
             -resultBundlePath clients/ios/Build/Dark.xcresult \
             -only-testing:CoCoUITests/CoCoUITests/testDarkAppearance \
-            CODE_SIGNING_ALLOWED=NO test-without-building | tee clients/ios/Build/dark.log
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" test-without-building | tee clients/ios/Build/dark.log
       - name: Export XCTest screenshots
         timeout-minutes: 3
         if: always()
