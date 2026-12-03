@@ -14,6 +14,11 @@ struct MessageReaderView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Text(message.role == .user ? "You" : "CoCo")
                         .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    if message.generationState == "streaming" {
+                        Text("Reply in progress").font(.caption).foregroundStyle(.secondary)
+                    } else if ["stopped", "failed"].contains(message.generationState ?? "") {
+                        Text("Partial reply").font(.caption).foregroundStyle(.secondary)
+                    }
                     if plain {
                         Text(message.text).font(.body).textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)

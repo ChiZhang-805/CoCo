@@ -4,7 +4,24 @@
 
 目标设备为 **iPhone 15 Plus / iOS 26.5.2**。工程最低 iOS 26，CI 使用 Xcode 26.6 与 iOS 26.5 模拟器。系统补丁、显示缩放、字号和玻璃合成仍需真机复核，不能保证与 26.5.2 逐像素一致。App 记录与个人测试组已创建；已有构建完成上传，新功能需要独立通过原生回归后再进入 TestFlight。测试范围保持仅本人，与 NAVA 隔离。
 
-## 本轮：引用、参考笔记、模板与 Agenda
+## 最后一轮：阅读、改写、目录和回复风格
+
+本轮继续完善原生聊天，参考 [ChatGPT 回复风格](https://help.openai.com/en/articles/11899719-customizing-your-chatgpt-personality)、[移动端消息操作](https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app) 与 [Apple 生成式 AI 交互](https://developer.apple.com/design/human-interface-guidelines/generative-ai)。只借鉴交互模式，不打包其他 App 的界面或素材。
+
+| 能力 | 原生入口 | 行为和服务依赖 |
+| --- | --- | --- |
+| 消息阅读页 | 消息 ⋯ → Read message | 独立滚动阅读，Reading options 可切换原文、复制、分享或朗读；不调用模型 |
+| 可审阅改写 | 消息 ⋯ → Refine message | 简化、解释、步骤化、翻译；编辑指令后创建新草稿并引用来源，原聊天的未发送草稿保留；发送才调用已有模型网关 |
+| 聊天目录 | 会话 ⋯ → Chat outline | Questions / Saved / All 筛选及文本搜索，选择后定位原消息；本机执行，无 API |
+| 每聊天回复风格 | 会话 ⋯ → Reply style | Default 沿用全局设置；Concise / Balanced / Detailed 独立保存，并用于下一次请求；输入区显示非默认选择 |
+
+改写引用沿用 4,000 字符摘录上限，超过时明确显示 Source excerpt；不是对整个长文的自动总结。新草稿继承项目和回复风格，只带选定引用，不复制全部历史；发送前可继续编辑。全局/项目指令和当前问题仍会影响模型实际表达，风格不是输出保证。目录的 Questions 表示用户发送的消息，包括陈述句。
+
+这些功能没有新增供应商、付费 API、服务器或第三方库。真实 AI 仍需要现有 DroneDream 账户与额度；项目笔记、引用和改写文本随主动发送的请求进入所选服务。阅读、查找和草稿整理可离线使用。跨端同步、联网研究、后台 Agent、实时语音和实际商户/机器人执行仍按下文服务边界推进，本轮不宣称已经实现。
+
+原生运行与 TestFlight 结果将在验收后记录于本节。
+
+## 前轮：引用、参考笔记、模板与 Agenda
 
 这 6 张来自 [47059141822](https://github.com/ChiZhang-805/CoCo/actions/runs/47059141822)，是未经修改的 iPhone 15 Plus / iOS 26.5 截图。运行提交为 `93928ae6713d4d60adde69e4752959a3e43e4163`，应用实现与 `16f7c21404f81f37932863663952d852c5eb2123` 相同；后续提交仅加强日期开关、提醒关闭和保存结果的测试断言。两条完整流程测试通过。截图来自未登录的本地校园会合点示例，界面明确显示 AI not connected；未产生模型或商户请求。
 
@@ -242,6 +259,8 @@ CoCo 与 DroneDream 为同一套产品；现有 `*_API_KEY_DroneDream` 属于其
 
 ## 交给集成负责人
 
+第四轮增加可选 `Conversation.replyStyle`，缺省或未知值沿用全局设置；新建、分支、消息编辑和改写草稿继承当前选择。改写使用独立 Conversation 和现有 parentChatID / parentMessageID / draftReference，不覆盖原聊天，不自动发起模型请求。阅读页和目录不增加服务端契约。同步层仍需保留 UUID、草稿、引用及用户选项。
+
 第三轮增加 `MessageReference(chatID,messageID,author,text,isExcerpt)`，挂在 `Conversation.draftReference` 和 `ChatMessage.reference`；分支、编辑、导出须保留引用。`ChatProject.notes` 为可选数组，元素 `ProjectNote(id,title,text,isEnabled)`。同步时保留 UUID、用户选择和停用状态，来源被删除仍可显示本地摘录。不要将笔记跨项目或跨账户检索。`SavedPrompt.text` 继续存原始模板，填空值仅进入用户草稿；不要提前调用模型。`FollowUp.dueDate` 与 `reminderScheduled` 分离，跨端同步到期时间不能自动为其他设备开启通知。模板上限和上下文预算见上表及纯 Swift 检查。
 
 第二轮新增的分支来源、清单与跟进编辑仍使用同一本地持久化文件；将来同步需保留 UUID 和 parentChatID / parentMessageID，并对已删除的来源保持容错。日历只通过系统编辑器写入，不要求后台日历凭据。不要把 FollowUp 的完成勾选转换成机器人或商户执行成功。
@@ -264,6 +283,8 @@ CoCo 与 DroneDream 为同一套产品；现有 `*_API_KEY_DroneDream` 属于其
 现有处理延迟和固定奶茶内容仅用于本地演示。接服务时将 `demo` 明确传到下游；去掉固定示例匹配与本地模拟延迟，使用真实任务意图和服务响应。加载动效仅绑定服务端实际处理状态，结束、失败、取消立即停止；上传进度有可信字节数时才使用确定进度。会话删除、任务取消、附件删除分别定义服务端语义；删除会话不能悄悄取消实际执行中的任务。重试不能重复支付或物理执行。
 
 ## 交给 macOS 负责人
+
+第四轮复用阅读/原文切换、改写先建草稿、目录返回原文及每聊天风格的语义；桌面可用侧栏目录和阅读面板。不要将本机生成草稿显示成 AI 已完成改写；实际生成仍需发送及服务回执。以上实现当前仅在 iOS。
 
 第三轮桌面复用相同数据语义：引用条提供返回来源与移除；项目笔记可编辑、关闭和删除；模板填完只插入草稿；任务按设备时区分组并提供全部/今天/未完成/已完成筛选。日期不依赖通知权限。桌面可用分栏呈现项目参考资料，但保持发送前可识别哪些项目资料会加入请求。上述功能在 iOS 实现，尚未移植到 macOS。
 

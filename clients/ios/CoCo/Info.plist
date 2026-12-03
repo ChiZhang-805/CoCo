@@ -9,6 +9,7 @@
 <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 <key>LSRequiresIPhoneOS</key><true/>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
 <key>NSMicrophoneUsageDescription</key><string>CoCo uses your microphone when you tap Dictate to turn your request into text.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>CoCo transcribes the request you dictate. Apple may process audio for speech recognition.</string>
 <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>

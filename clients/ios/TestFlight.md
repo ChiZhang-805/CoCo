@@ -171,7 +171,7 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 ## 7 构建处理后只分发给本人
 
-本次构建仅使用 Apple 系统文件保护、语音和文件接口，未引入自带加密算法或第三方加密依赖；参照 [Apple 加密文档要求](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/)，系统内置加密不需额外提交加密文档。`usesNonExemptEncryption=false` 的外部声明当前等待本人明确确认，尚未提交；后续引入新的加密 SDK、算法或协议必须重新判断。
+本次构建仅使用 Apple 系统文件保护、语音和文件接口，未引入自带加密算法或第三方加密依赖；参照 [Apple 加密文档要求](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/)，系统内置加密不需额外提交加密文档。本轮按实际依赖核对后，在 `Info.plist` 声明 `ITSAppUsesNonExemptEncryption=false`：网络使用系统 URLSession HTTPS，凭据存储使用系统 Keychain，文件使用系统保护；工程没有第三方加密 SDK 或自定义算法。该值指“不使用非豁免加密”，不表示没有 HTTPS 加密。Apple 文档允许在无需加密文档时通过 Info.plist 提供这一信息。后续引入新的加密 SDK、算法或协议必须重新判断。
 
 1. 回到 **Apps → CoCo → TestFlight → iOS**，打开刚上传的构建号，等到处理完成。
 2. 如显示 **Missing Compliance**，点击 **Manage**，依据本次二进制实际使用的加密功能回答问题或提交所需材料。不能因为是内部测试就跳过，也不要为了消除提示擅自将加密声明改成 false。
@@ -183,7 +183,7 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 可直接使用的英文测试说明：
 
-> Private visual and interaction test for the app owner. Check chat input, task preparation and Stop, chat history, attachments, light and dark appearance, larger text, and relaunch recovery. Milk tea pickup is a local Demo. No AI service, file upload, payment, merchant order, or robot operation is connected. Files stay on this iPhone.
+> Private owner test. Check the message reader, refinement drafts, chat outline and per-chat reply style; also check quoted replies, project notes, templates, dated follow-ups, attachments and relaunch recovery. Sign in with the existing DroneDream account for real AI, or explicitly configure a personal connection. Sending text uses the selected model service and allowance. Attachments remain local unless extracted text is inserted and sent. Milk tea pickup is a Demo; no merchant order, payment or robot execution is connected. Dates and reminders are separate; notification delivery and audio need real-device checks.
 
 **操作结果：** 构建已可由本人测试，实际接收人集合严格只有本人；NAVA 继续沿用其原分发。不要以“个人组里只有 1 人”替代对全部关联组的核对。
 
