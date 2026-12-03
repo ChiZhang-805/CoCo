@@ -1,5 +1,36 @@
 # CoCo native iPhone flow
 
+以 `../CoCo.xcodeproj` 的原生 SwiftUI App 为准。目标设备为 iPhone 15 Plus / iOS 26.5.2；工程最低 iOS 26，CI 使用 Xcode 26.6、iOS 26.5 模拟器。模拟器不能替代真实账号、音频、通知和设备效果验收。旧 HTML 与网页画框不作为 App 验收依据。
+
+## 当前实现：账号入口与真实任务
+
+- 首次打开先登录或注册，验证会话后进入工作区；注册需要邮件确认时保留在登录页。提供邮箱密码和邮件验证码两种登录方式。登录按钮独立、居中、橙色，与输入框分开；错误提示使用身份验证错误，不再误报成模型配置错误。
+- CoCo 与 DroneDream 共用现有账号和模型服务。Google/GitHub 用户可使用邮件验证码；若邮件只有链接，可在官网使用找回密码流程后回到 App 登录。网站登录不会自动给 App 建立会话。
+- 聊天、项目、提示词、跟进事项及个人模型配置按账号保存在本机。退出登录保留文件、停止生成和朗读、暂停已安排提醒。旧版匿名聊天只在 Profile 明确选择导入后归入当前账号，原文件保留；导入时排除模拟任务与固定回复。
+- 已移除奶茶示例按钮、演示回执、模拟进度、任务卡和订单确认。真实模型不可用时保留草稿并显示错误；不生成固定“AI”答复。不宣称已连接商户、支付或机器人执行。
+- 右上角仅保留 New Chat、Find in Chat、Chat outline、Chat settings。会话重命名、置顶、项目、回复风格、导出、归档与删除归入 Chat settings；Library 与 Profile 位于侧栏。
+- Profile 保留 Apple 原生分组 Form：Account & AI、Preferences、About CoCo。语音、麦克风权限、系统外观和字号仍使用原生入口。
+
+## 网站与服务边界
+
+[CoCo 官网](https://getdronedream.com/coco/) 是 DroneDream 网站内的姊妹产品模块；App 的帮助、账号和隐私入口指向该模块。网站复用已有的账号/密码恢复组件，包含产品入口、安装说明、常见问题及本机数据与模型请求说明。公开源码和许可证保留明确的 GitHub 入口，日常帮助不再跳到仓库。
+
+发送到 DroneDream 的请求包含当前问题、近期对话与启用的项目资料；主动选择的个人连接发送到指定供应商。供应商服务端密钥不会放进公开客户端；会话和个人 Key 存入 iPhone Keychain。附件默认本机保存，提取文字插入后发送才进入模型上下文。暂无跨设备同步、联网研究或后台自主执行。
+
+## 验证与分发
+
+`ios-native.yml` 的 auth 模式覆盖登录拒绝、注册确认、验证码、账号隔离与恢复、不可用模型保留草稿、聊天菜单、权限拒绝、最大辅助字号和深色外观。纯 Swift 检查覆盖服务错误、流式解析、档案兼容与旧模拟内容过滤。测试服务只绑定 loopback，由 Debug 编译路径启用；Release 不包含 HTTP 测试入口或 ATS 放宽设置。固定测试回复只存在于测试服务器，不会打包进 App。
+
+Release 验证与 TestFlight 上传使用独立工作流阶段。仅上传到 CoCo - Personal，唯一测试者为本人，自动分发关闭；NAVA 不变。当前新版本的运行编号和 Apple 处理结果会在验证后记入 [TestFlight 操作手册](../TestFlight.md)。旧版模拟任务录制脚本已退役。
+
+## 历史版本证据
+
+下方是 build 32 及以前的原生截图与实现记录，包含当时的离线入口和 Demo。仅用于追溯，**不代表当前功能或当前验收结果**；原图和来源记录保留。
+
+<details>
+<summary>展开历史记录</summary>
+
+
 以 `../CoCo.xcodeproj` 的原生 SwiftUI App 为准；原生截图由同一工程在 iPhone 15 Plus 模拟器上生成。旧 HTML、CSS 和网页 PNG 不再作为预览或验收依据。
 
 目标设备为 **iPhone 15 Plus / iOS 26.5.2**。工程最低 iOS 26，CI 使用 Xcode 26.6 与 iOS 26.5 模拟器。系统补丁、显示缩放、字号和玻璃合成仍需真机复核，不能保证与 26.5.2 逐像素一致。本轮已完成原生回归，TestFlight `0.1.0 (32)` 已处理并加入仅本人可测试的 CoCo - Personal 组；自动分发关闭，与 NAVA 隔离。
@@ -317,3 +348,5 @@ CoCo 已进入 TestFlight 单人内测：NAVA 原内部测试人员继续只测�
 本人已创建 CoCo - Your Flight Bot（App ID `6842136608`），工程使用已注册 Bundle ID `com.chizhang.cocobot`、Team `P9N6YYZ7Y9`。`Build.sh` 保持模拟器验证；`ios-native.yml` 的 release/upload 选项通过 `ios-testflight.yml` / `Archive.sh` 提供设备 Release 检查及手动 Internal Only 上传。Windows 可按操作手册配置 CoCo 独立的 GitHub 签名 Secrets。
 
 本人已确认其他成员仅访问 NAVA；Apple API 再次核实 `CoCo - Personal` 为唯一内部组、只有本人一个成员、自动分发关闭且无公开链接。最新 `0.1.0 (32)` 在 [Actions 47071887248](https://github.com/ChiZhang-805/CoCo/actions/runs/47071887248) 完成签名归档和上传（源提交 `4105b57`），Apple 已处理为 `VALID` / `INTERNAL_ONLY`，加入个人组后状态为 `IN_BETA_TESTING`。本次依据实际系统加密依赖声明不使用非豁免加密；旧 build 31 未修改。真机安装与体验待本人确认。本机签名材料位于项目忽略目录 `.private/AppleSigning`；实际用于 Mac 导入的是 `CoCo-Distribution-Apple.p12`，不属于构建清理范围。手册包含默认组、Individual Testers、全局权限例外及误分发处理；这些项目不能仅凭单人组名称视为已通过。真机验收以实际 iOS 版本、外观、字号、显示缩放与 Reduce Motion 为准。
+
+</details>

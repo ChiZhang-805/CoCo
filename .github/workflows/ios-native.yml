@@ -9,7 +9,7 @@ on:
       validation:
         description: Native validation or owner-only TestFlight upload
         type: choice
-        options: [full, auth, workspace, regression, context, reading, motion, release, upload]
+        options: [full, auth, workspace, regression, context, reading, release, upload]
         default: full
       build_number:
         description: Upload build number; blank uses the workflow run number
@@ -97,19 +97,6 @@ jobs:
           xcrun simctl launch "$DEVICE" com.chizhang.cocobot --ui-testing --reset --network-fixture
           sleep 20
           xcrun simctl io "$DEVICE" screenshot clients/ios/Build/Screenshots/ask-light.png
-      - name: Capture native loading motion
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation == 'motion' }}
-        timeout-minutes: 8
-        env:
-          DEVICE: ${{ steps.simulator.outputs.udid }}
-        run: bash clients/ios/CaptureMotion.sh "$DEVICE"
-      - name: Preserve native motion recordings
-        uses: actions/upload-artifact@v4
-        if: ${{ always() && inputs.validation == 'motion' }}
-        with:
-          name: coco-native-motion
-          path: clients/ios/Build/Motion/
-          retention-days: 14
       - name: Test native interaction
         timeout-minutes: 18
         env:
@@ -119,7 +106,6 @@ jobs:
           set -o pipefail
           mkdir -p clients/ios/Build
           SKIP=(-skip-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable -skip-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft -skip-testing:CoCoUITests/CoCoUITests/testDarkAppearance)
-          if [ "$VALIDATION" = motion ]; then SKIP+=(-skip-testing:CoCoUITests/CoCoUITests/testChatHistoryAndAttachments); fi
           if [ "$VALIDATION" = regression ]; then
             SKIP+=(-skip-testing:CoCoUITests/CoCoUITests/testReaderRefinementAndStyle -skip-testing:CoCoUITests/CoCoUITests/testChatOutlineNavigation)
             SKIP+=(-skip-testing:CoCoUITests/CoCoUITests/testQuotedDraftAndTemplate -skip-testing:CoCoUITests/CoCoUITests/testWorkspaceToolsAndPersistence -skip-testing:CoCoUITests/CoCoUITests/testModelUnavailablePreservesDraft -skip-testing:CoCoUITests/CoCoUITests/testSavedMessageReopensAtOriginal -skip-testing:CoCoUITests/CoCoUITests/testChatEditingSearchAndChecklist -skip-testing:CoCoUITests/CoCoUITests/testCalendarAndReadingSettings)
@@ -151,7 +137,7 @@ jobs:
           path: clients/ios/Build/*.log
           retention-days: 14
       - name: Check denied system microphone permission
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'motion' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |

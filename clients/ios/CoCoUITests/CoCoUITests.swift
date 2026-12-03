@@ -24,6 +24,7 @@ final class CoCoUITests: XCTestCase {
 
     private func waitForReply(_ app: XCUIApplication) {
         XCTAssertTrue(app.buttons["Retry reply"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Response from test server."].firstMatch.waitForExistence(timeout: 5))
     }
 
     private func chatSettings(_ app: XCUIApplication) {

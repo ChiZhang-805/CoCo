@@ -10,7 +10,7 @@
 - 确认右上角当前团队是拥有 NAVA 的 Apple Developer Team；如果能切换多个团队，先选对团队。
 - 私下核对本人的 App Store Connect 账号邮箱，以及 iPhone 接受 TestFlight 邀请使用的 Apple 账号。本流程建议统一使用本人同一账号，减少邀请绑定混淆；这些信息不填进公共仓库。
 - Windows 可完成后台和凭据配置，再使用第 6.1 节的 GitHub 云端 Mac 构建；有 Mac 时也可采用第 6.2 节的 Xcode 操作。普通源码推送只检查构建，上传必须手动触发。
-- 已注册 Bundle ID `com.chizhang.cocobot`，Team `P9N6YYZ7Y9`；App Store Connect 记录为 [CoCo - Your Flight Bot](https://appstoreconnect.apple.com/apps/6842136608)，App ID `6842136608`。工程已同步身份，版本起点 `0.1.0 (1)`；云端构建号默认使用工作流 run number，也可手动指定未使用的正整数。`Build.sh` 及 `ios-native.yml` 的 full/motion 模式用于模拟器；`Archive.sh validate` 仅验证未签名设备 Release，不能安装或上传。
+- 已注册 Bundle ID `com.chizhang.cocobot`，Team `P9N6YYZ7Y9`；App Store Connect 记录为 [CoCo - Your Flight Bot](https://appstoreconnect.apple.com/apps/6842136608)，App ID `6842136608`。工程已同步身份，版本起点 `0.1.0 (1)`；云端构建号默认使用工作流 run number，也可手动指定未使用的正整数。`Build.sh` 及 `ios-native.yml` 的 full/auth 模式用于模拟器；`Archive.sh validate` 仅验证未签名设备 Release，不能安装或上传。
 
 **操作结果：** 能在正确团队的 Apps 页面找到 NAVA，且清楚哪个账号是唯一 CoCo 测试者。先不点上传或分发。
 
@@ -183,7 +183,7 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 可直接使用的英文测试说明：
 
-> Private owner test. Check the message reader, refinement drafts, chat outline and per-chat reply style; also check quoted replies, project notes, templates, dated follow-ups, attachments and relaunch recovery. Sign in with the existing DroneDream account for real AI, or explicitly configure a personal connection. Sending text uses the selected model service and allowance. Attachments remain local unless extracted text is inserted and sent. Milk tea pickup is a Demo; no merchant order, payment or robot execution is connected. Dates and reminders are separate; notification delivery and audio need real-device checks.
+> Private owner test. Sign in before entering CoCo. Check password and email-code sign-in, registration confirmation, sign-out and account separation. The chat menu is simplified; Profile keeps native grouped settings and links to the CoCo module on getdronedream.com. Check real model replies, unavailable-service draft retention, attachments and relaunch recovery. No sample orders, simulated task progress, payments or robot execution are provided. Audio, notifications and actual account access require device verification.
 
 **操作结果：** 构建已可由本人测试，实际接收人集合严格只有本人；NAVA 继续沿用其原分发。不要以“个人组里只有 1 人”替代对全部关联组的核对。
 
@@ -194,8 +194,8 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 1. 在 iPhone 15 Plus 上安装或更新 Apple 的 TestFlight。
 2. 本人打开邀请并接受，进入 TestFlight 的 CoCo 页面。核对名称及构建号，然后点 **Install**。
 3. 首次打开 CoCo，核对输入框、浅深外观、侧栏和菜单；以实际系统版本及字号对照 [原生画框](design/README.md)。
-4. 运行 **Milk tea pickup Demo**，查看聊天内准备状态、计划卡、确认与取消；关闭并重新打开 App，检查消息与状态保留。
-5. 检查系统大字号、Reduce Motion、附件选择和预览、拒绝麦克风后继续输入。当前不把模拟器验证当成真机验证，也不将 Demo 当成真实下单。
+4. 使用本人 DroneDream 账号登录，发送真实问题并核对模型回复；退出后应返回登录页，重新登录核对自己的消息与草稿恢复。注册等待邮件确认时不能进入工作区。
+5. 检查系统大字号、Reduce Motion、附件选择和预览、拒绝麦克风后继续输入。模拟器测试使用独立网络测试服务；本人真实账号、邮件和模型回复需在真机验证。
 6. 在 CoCo 的 TestFlight 页面提交反馈；确认 NAVA 仍可照常测试。完整测试人员的负向验收应由获准操作人员核查其自身后台只可访问 NAVA，不获取他人的密码来代登录。
 
 **最终完成条件：** 本人成功安装并打开对应 CoCo 构建；CoCo 构建全部接收人仅本人；NAVA 原人员、原组和原构建保持正常。仅“上传成功”不足以标记整个流程完成。
