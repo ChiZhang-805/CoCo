@@ -3,6 +3,7 @@ import Observation
 
 @MainActor @Observable
 final class TaskStore {
+    private static var resetOwners: Set<UUID> = []
     private(set) var conversations: [Conversation] = []
     private(set) var selectedChatID: UUID
     private(set) var projects: [ChatProject] = []
@@ -29,7 +30,8 @@ final class TaskStore {
         fileURL = directory.appending(path: (testing ? "test-" : "account-") + ownerID.uuidString + ".json")
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            if testing && ProcessInfo.processInfo.arguments.contains("--reset"), FileManager.default.fileExists(atPath: fileURL.path) {
+            if testing && ProcessInfo.processInfo.arguments.contains("--reset"),
+               Self.resetOwners.insert(ownerID).inserted, FileManager.default.fileExists(atPath: fileURL.path) {
                 try FileManager.default.removeItem(at: fileURL)
             }
             if FileManager.default.fileExists(atPath: fileURL.path) {

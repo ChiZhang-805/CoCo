@@ -23,6 +23,7 @@ struct AIConfiguration: Codable, Equatable, Sendable {
 
 @MainActor @Observable
 final class AISettings {
+    private static var resetOwners: Set<UUID> = []
     private(set) var configuration: AIConfiguration
     private var hasSavedKey = false
     private let defaults: UserDefaults
@@ -34,7 +35,9 @@ final class AISettings {
         defaults = testing ? UserDefaults(suiteName: "com.chizhang.cocobot.ui-tests")! : .standard
         storageKey = "ai.configuration.v1." + ownerID.uuidString
         service = (testing ? "com.chizhang.cocobot.ai-test." : "com.chizhang.cocobot.ai.") + ownerID.uuidString
-        if testing && ProcessInfo.processInfo.arguments.contains("--reset") { defaults.removeObject(forKey: storageKey) }
+        if testing && ProcessInfo.processInfo.arguments.contains("--reset"), Self.resetOwners.insert(ownerID).inserted {
+            defaults.removeObject(forKey: storageKey)
+        }
         configuration = defaults.data(forKey: storageKey).flatMap { try? JSONDecoder().decode(AIConfiguration.self, from: $0) } ?? AIConfiguration()
         hasSavedKey = (try? self.key()) != nil
     }

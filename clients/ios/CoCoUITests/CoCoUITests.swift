@@ -19,7 +19,10 @@ final class CoCoUITests: XCTestCase {
         app.textFields["auth-email"].tap(); app.textFields["auth-email"].typeText(email)
         app.secureTextFields["auth-password"].tap(); app.secureTextFields["auth-password"].typeText(password)
         app.buttons["auth-submit"].tap()
-        if password == "Test-password-123" { XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15)) }
+        if password == "Test-password-123" {
+            XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
+            dismissSystemIntroduction(app, waitForPassword: true)
+        }
     }
 
     private func waitForReply(_ app: XCUIApplication) {
@@ -33,6 +36,7 @@ final class CoCoUITests: XCTestCase {
     }
 
     private func signOut(_ app: XCUIApplication) {
+        dismissSystemIntroduction(app)
         app.buttons["open-sidebar"].tap(); app.buttons["sidebar-settings"].tap()
         app.buttons["DroneDream account"].tap(); app.buttons["sign-out"].tap()
         let confirmation = app.buttons.matching(NSPredicate(format: "label == %@", "Sign out")).allElementsBoundByIndex.last
@@ -41,8 +45,19 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["auth-submit"].waitForExistence(timeout: 10))
     }
 
+    private func dismissSystemIntroduction(_ app: XCUIApplication, waitForPassword: Bool = false) {
+        // Exercise the real system UI without saving fixture passwords in Passwords.
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let passwordPrompt = system.staticTexts["Save Password?"]
+        let visible = waitForPassword ? passwordPrompt.waitForExistence(timeout: 3) : passwordPrompt.exists
+        if visible, system.buttons["Not Now"].exists { system.buttons["Not Now"].tap() }
+        let keyboardIntro = app.otherElements["UIContinuousPathIntroductionView"]
+        if keyboardIntro.exists { keyboardIntro.buttons["Continue"].tap() }
+    }
+
     private func field(_ app: XCUIApplication) -> XCUIElement {
-        app.textFields["request-field"].exists ? app.textFields["request-field"] : app.textViews["request-field"]
+        dismissSystemIntroduction(app)
+        return app.textFields["request-field"].exists ? app.textFields["request-field"] : app.textViews["request-field"]
     }
 
     private func reveal(_ element: XCUIElement, in scroll: XCUIElement, above footer: XCUIElement? = nil) {
