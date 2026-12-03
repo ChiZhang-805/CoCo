@@ -301,6 +301,9 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["New Event"].waitForExistence(timeout: 15))
         capture("calendar-draft")
         app.buttons.matching(identifier: "Cancel").firstMatch.tap()
+        let discard = app.buttons["Discard Changes"]
+        if discard.waitForExistence(timeout: 5) { discard.tap() }
+        XCTAssertTrue(app.navigationBars["New Event"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.buttons["complete-followup"].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         app.buttons["open-sidebar"].tap(); app.buttons["sidebar-settings"].tap()
