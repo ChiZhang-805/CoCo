@@ -27,6 +27,11 @@ struct ComposerView: View {
     var body: some View {
         @Bindable var store = store
         VStack(alignment: .leading, spacing: 8) {
+            if store.currentChat.selectedReplyStyle != .automatic {
+                Text("\(store.currentChat.selectedReplyStyle.rawValue) replies")
+                    .font(.caption).foregroundStyle(Color("SecondaryText"))
+                    .accessibilityIdentifier("chat-reply-style")
+            }
             if let issue = reading.issue {
                 HStack {
                     Text(issue).font(.footnote)

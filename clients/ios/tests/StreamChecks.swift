@@ -75,6 +75,16 @@ import Foundation
         try expect(FollowUpAgenda.groups(agenda, scope: .all, now: now, calendar: calendar).map(\.title) == ["Overdue", "Today", "Upcoming", "Anytime", "Completed"], "Agenda groups complete and unscheduled separately")
         let mixed = agenda + [FollowUp(chatID: chatID, title: "Older completion", dueDate: now.addingTimeInterval(120), completedAt: now.addingTimeInterval(-60)), FollowUp(chatID: chatID, title: "Newer completion", dueDate: now.addingTimeInterval(-120), completedAt: now.addingTimeInterval(60))]
         try expect(FollowUpAgenda.groups(Array(mixed.reversed()), scope: .all, now: now, calendar: calendar).last?.items.map(\.title) == ["Newer completion", "Done", "Older completion"], "Completion order remains stable among mixed dated and undated tasks")
+        let legacyChat = #"{"id":"11111111-1111-1111-1111-111111111111","title":"Old chat","createdAt":0,"updatedAt":0,"isPinned":false,"draft":"Preserved","attachments":[],"messages":[]}"#
+        var chat = try JSONDecoder().decode(Conversation.self, from: Data(legacyChat.utf8))
+        try expect(chat.selectedReplyStyle == .automatic && chat.draft == "Preserved", "Legacy chats retain draft and default style")
+        chat.replyStyle = "Future style"
+        try expect(chat.selectedReplyStyle.resolved(fallback: "Concise") == "Concise", "Unknown styles fall back to saved global preference")
+        chat.replyStyle = ReplyStyle.detailed.rawValue
+        let restoredChat = try JSONDecoder().decode(Conversation.self, from: JSONEncoder().encode(chat))
+        try expect(restoredChat.selectedReplyStyle.resolved(fallback: "Concise") == "Detailed", "Per-chat style survives persistence and overrides global setting")
+        try expect(RefineAction.translate.instruction(language: "  French  ").contains("into French."), "Translation instruction trims language")
+        try expect(RefineAction.steps.instruction().contains("Do not invent"), "Refinement does not claim task execution")
         print("PASS: templates, quoted context, note privacy/budgets, agenda/DST, legacy persistence, checklist and SSE")
     }
 }

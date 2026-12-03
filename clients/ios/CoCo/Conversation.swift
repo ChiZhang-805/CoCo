@@ -10,6 +10,7 @@ struct Conversation: Codable, Identifiable, Equatable {
     var parentMessageID: UUID?
     var projectID: UUID?
     var archivedAt: Date?
+    var replyStyle: String?
     var draftReference: MessageReference?
     var draft = ""
     var attachments: [ChatAttachment] = []

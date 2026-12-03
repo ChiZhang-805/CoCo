@@ -46,6 +46,64 @@ final class CoCoUITests: XCTestCase {
         add(attachment)
     }
 
+    func testReaderRefinementAndStyle() throws {
+        let app = launch()
+        let source = "Campus plan\n\nMeet at the east gate. Bring a charger and check the weather."
+        field(app).tap(); field(app).typeText(source); app.buttons["submit-task"].tap()
+        let action = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "message-actions-")).firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        action.tap(); app.buttons["Read message"].tap()
+        XCTAssertTrue(app.buttons["reader-options"].waitForExistence(timeout: 5))
+        capture("message-reader")
+        app.buttons["reader-options"].tap(); app.buttons["Original text"].tap()
+        XCTAssertTrue(app.staticTexts["reader-original"].waitForExistence(timeout: 5))
+        app.buttons["reader-options"].tap(); app.buttons["Copy text"].tap()
+        app.buttons["reader-options"].tap()
+        XCTAssertTrue(app.buttons["Copied"].waitForExistence(timeout: 5))
+        app.tapCoordinate(x: 0.1, y: 0.85)
+        app.navigationBars["Read message"].buttons["Done"].tap()
+        app.buttons["chat-options"].tap(); app.buttons["Reply style"].tap(); app.buttons["Detailed"].tap()
+        XCTAssertTrue(app.staticTexts["Detailed replies"].waitForExistence(timeout: 5))
+        field(app).tap(); field(app).typeText("Keep this original draft")
+        app.scrollViews["chat-scroll"].tap()
+        action.tap(); app.buttons["Refine message…"].tap()
+        app.buttons["Action"].tap(); app.buttons["Explain simply"].tap()
+        capture("refine-message")
+        XCTAssertTrue((app.textViews["refine-instructions"].value as? String ?? "").contains("plain language"))
+        app.buttons["create-refinement"].tap()
+        XCTAssertTrue((field(app).value as? String ?? "").contains("plain language"))
+        XCTAssertTrue(app.staticTexts["Detailed replies"].exists)
+        XCTAssertFalse(app.otherElements["ai-streaming"].exists)
+        capture("refinement-draft")
+        app.terminate()
+        let restored = launch(reset: false)
+        XCTAssertTrue((field(restored).value as? String ?? "").contains("plain language"))
+        XCTAssertTrue(restored.staticTexts["Detailed replies"].exists)
+        restored.buttons["chat-options"].tap(); restored.buttons["Original Chat"].tap()
+        XCTAssertTrue((field(restored).value as? String ?? "").contains("Keep this original draft"))
+    }
+
+    func testChatOutlineNavigation() throws {
+        let app = launch()
+        field(app).tap(); field(app).typeText("First stop: library entrance"); app.buttons["submit-task"].tap()
+        field(app).tap(); field(app).typeText("Second stop: student center"); app.buttons["submit-task"].tap()
+        app.buttons["chat-options"].tap(); app.buttons["Chat outline"].tap()
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "outline-message-"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(rows.count, 2)
+        capture("chat-outline")
+        app.buttons["Saved"].tap()
+        XCTAssertTrue(app.staticTexts["No messages here"].waitForExistence(timeout: 5))
+        app.buttons["Questions"].tap()
+        app.searchFields.firstMatch.tap(); app.searchFields.firstMatch.typeText("library")
+        XCTAssertEqual(rows.count, 1)
+        rows.firstMatch.tap()
+        XCTAssertTrue(app.buttons["chat-options"].waitForExistence(timeout: 5))
+        let first = app.staticTexts["First stop: library entrance"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.isHittable)
+    }
+
     func testNativePagesAndRecovery() throws {
         let app = launch()
         capture("chat-home")

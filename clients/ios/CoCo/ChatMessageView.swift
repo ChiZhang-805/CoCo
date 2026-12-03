@@ -10,6 +10,8 @@ struct ChatMessageView: View {
     @State private var editingMessage = false
     @State private var makingChecklist = false
     @State private var savingReference = false
+    @State private var readingMessage = false
+    @State private var refiningMessage = false
     @Environment(\.cocoReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var textSize = 16.0
     let message: ChatMessage
@@ -47,6 +49,9 @@ struct ChatMessageView: View {
                 }
                 if !message.text.isEmpty && task?.status != .processing {
                     Menu("Message actions", systemImage: "ellipsis") {
+                        Button("Read message", systemImage: "doc.text.magnifyingglass") { readingMessage = true }
+                        Button("Refine message…", systemImage: "wand.and.stars") { refiningMessage = true }
+                            .disabled(message.generationState == "streaming")
                         Button("Reply with quote", systemImage: "quote.bubble") { store.quote(message, chatID: chatID) }
                         Button("Save as project note…", systemImage: "doc.text") { savingReference = true }
                         Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text }
@@ -84,6 +89,8 @@ struct ChatMessageView: View {
             if message.role == .assistant { Spacer(minLength: 0) }
         }
         .frame(maxWidth: .infinity, alignment: message.role == .user ? .trailing : .leading)
+        .sheet(isPresented: $readingMessage) { MessageReaderView(message: message) }
+        .sheet(isPresented: $refiningMessage) { RefineMessageView(message: message, chatID: chatID) }
         .sheet(isPresented: $savingReference) { SaveProjectNoteView(message: message) }
         .sheet(isPresented: $editingMessage) { EditMessageView(message: message, chatID: chatID) }
         .sheet(isPresented: $makingChecklist) { ChecklistEditor(message: message, chatID: chatID) }

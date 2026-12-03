@@ -13,6 +13,7 @@ struct RootView: View {
     @State private var settingsPresented = false
     @State private var libraryPresented = false
     @State private var searchPresented = false
+    @State private var outlinePresented = false
     @State private var editingProject: ChatProject?
     @State private var devicePresented = false
     @State private var renaming = false
@@ -23,7 +24,7 @@ struct RootView: View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 NavigationStack {
-                    AskView(isObscured: sidebarShown || renaming || deleting || settingsPresented || devicePresented || libraryPresented || searchPresented)
+                    AskView(isObscured: sidebarShown || renaming || deleting || settingsPresented || devicePresented || libraryPresented || searchPresented || outlinePresented)
                         .navigationTitle("CoCo")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
@@ -47,6 +48,16 @@ struct RootView: View {
                                     }
                                     Button(store.currentChat.archivedAt == nil ? "Archive Chat" : "Restore Chat", systemImage: "archivebox") { store.toggleArchive() }.disabled(store.currentChat.isEmpty)
                                     ShareLink(item: store.exportText) { Label("Export Chat", systemImage: "square.and.arrow.up") }
+                                    Button("Chat outline", systemImage: "list.bullet") { outlinePresented = true }
+                                        .disabled(store.currentChat.messages.isEmpty)
+                                    Menu("Reply style", systemImage: "textformat.size") {
+                                        ForEach(ReplyStyle.allCases) { style in
+                                            Button { store.setReplyStyle(style) } label: {
+                                                if store.currentChat.selectedReplyStyle == style { Label(style.rawValue, systemImage: "checkmark") }
+                                                else { Text(style.rawValue) }
+                                            }
+                                        }
+                                    }
                                     Button("Find in Chat", systemImage: "magnifyingglass") { searchPresented = true }
                                     if let parentID = store.currentChat.parentChatID, store.conversations.contains(where: { $0.id == parentID }) {
                                         Button("Original Chat", systemImage: "arrow.uturn.backward") { store.openMessage(chatID: parentID, messageID: store.currentChat.parentMessageID) }
@@ -99,6 +110,7 @@ struct RootView: View {
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: sidebarShown)
         }
+        .sheet(isPresented: $outlinePresented) { ChatOutlineView(chatID: store.selectedChatID) }
         .sheet(item: $editingProject) { ProjectEditor(project: $0) }
         .sheet(isPresented: $searchPresented) { ChatSearchView(chatID: store.selectedChatID) }
         .sheet(isPresented: $libraryPresented) { LibraryView() }
@@ -126,7 +138,7 @@ struct RootView: View {
         }
         .onChange(of: notifications.pending, initial: true) { _, value in
             guard let value else { return }
-            sidebarShown = false; libraryPresented = false; searchPresented = false; settingsPresented = false; devicePresented = false
+            sidebarShown = false; outlinePresented = false; libraryPresented = false; searchPresented = false; settingsPresented = false; devicePresented = false
             store.openMessage(chatID: value.chatID, messageID: value.messageID)
             notifications.pending = nil
         }
