@@ -61,7 +61,8 @@ final class CoCoUITests: XCTestCase {
         app.buttons["chat-options"].tap()
         XCTAssertTrue(app.buttons["Rename Chat…"].waitForExistence(timeout: 5))
         capture("chat-menu")
-        app.tapCoordinate(x: 0.1, y: 0.45)
+        // Dismiss below the expanded menu; its middle now contains real actions.
+        app.tapCoordinate(x: 0.1, y: 0.95)
         app.buttons["open-sidebar"].tap()
         XCTAssertTrue(app.textFields["search-chats"].waitForExistence(timeout: 5))
         capture("sidebar")
