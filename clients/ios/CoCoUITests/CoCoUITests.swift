@@ -67,7 +67,9 @@ final class CoCoUITests: XCTestCase {
         field(app).tap(); field(app).typeText("Keep this original draft")
         app.scrollViews["chat-scroll"].tap()
         action.tap(); app.buttons["Refine message…"].tap()
-        app.buttons["Action"].tap(); app.buttons["Explain simply"].tap()
+        let actionPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Action,")).firstMatch
+        XCTAssertTrue(actionPicker.waitForExistence(timeout: 5))
+        actionPicker.tap(); app.buttons["Explain simply"].tap()
         capture("refine-message")
         XCTAssertTrue((app.textViews["refine-instructions"].value as? String ?? "").contains("plain language"))
         app.buttons["create-refinement"].tap()
