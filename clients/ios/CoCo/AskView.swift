@@ -13,7 +13,7 @@ struct AskView: View {
                     if store.currentChat.messages.isEmpty { welcome }
                     else {
                         ForEach(store.currentChat.messages) { message in
-                            ChatMessageView(message: message).id(message.id)
+                            ChatMessageView(message: message, chatID: store.currentChat.id).id(message.id)
                         }
                     }
                     Color.clear.frame(height: 1).id("chat-bottom")

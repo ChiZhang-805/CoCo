@@ -140,7 +140,7 @@ final class CoCoUITests: XCTestCase {
         field(restored).tap()
         field(restored).typeText("Meet at the west entrance")
         restored.buttons["submit-task"].tap()
-        XCTAssertTrue(restored.staticTexts["Saved on this iPhone. Sign in through Settings → DroneDream account, or add a personal AI connection. You can also save a follow-up or extract text from an attachment."].waitForExistence(timeout: 5))
+        XCTAssertTrue(restored.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Saved on this iPhone.")).firstMatch.waitForExistence(timeout: 5))
         renameChat(restored, to: "West entrance")
         restored.buttons["chat-options"].tap()
         restored.buttons["Pin Chat"].tap()
@@ -236,7 +236,7 @@ final class CoCoUITests: XCTestCase {
             action.tap(); app.buttons["Follow up…"].tap()
             app.buttons["save-followup"].tap()
         }
-        let original = app.staticTexts["Pick up my milk tea at the Student Center and meet me at the library entrance."]
+        let original = app.staticTexts.matching(identifier: "Pick up my milk tea at the Student Center and meet me at the library entrance.").firstMatch
         for _ in 0..<2 {
             openLibrary(app)
             app.buttons["saved-message"].tap()
@@ -250,6 +250,63 @@ final class CoCoUITests: XCTestCase {
             }
             XCTAssertLessThanOrEqual(original.frame.maxY, top)
         }
+    }
+
+    func testChatEditingSearchAndChecklist() throws {
+        let app = launch()
+        field(app).tap(); field(app).typeText("- Review the route\n- Pack the charger")
+        app.buttons["submit-task"].tap()
+        let action = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "message-actions-")).firstMatch
+        reveal(action, in: app.scrollViews["chat-scroll"], above: app.otherElements["composer"])
+        action.tap(); app.buttons["Make checklist…"].tap()
+        XCTAssertTrue(app.buttons["save-checklist"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["save-checklist"].label, "Add 2")
+        capture("make-checklist")
+        app.buttons["save-checklist"].tap()
+        openLibrary(app); app.buttons["Tasks"].tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "complete-followup").count, 2)
+        app.buttons.matching(identifier: "followup-options").firstMatch.tap(); app.buttons["Edit follow-up"].tap()
+        let title = app.textFields["followup-title"].exists ? app.textFields["followup-title"] : app.textViews["followup-title"]
+        title.tap(); title.typeText(" before noon")
+        capture("edit-followup")
+        app.buttons["save-followup"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "before noon")).firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        reveal(action, in: app.scrollViews["chat-scroll"], above: app.otherElements["composer"])
+        action.tap(); app.buttons["Edit in new chat…"].tap()
+        let editor = app.textViews["edited-message"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap(); editor.typeText("\n- Check the weather")
+        capture("edit-message")
+        app.buttons["create-edited-draft"].tap()
+        XCTAssertTrue((field(app).value as? String ?? "").contains("Check the weather"))
+        app.buttons["chat-options"].tap(); app.buttons["Original Chat"].tap()
+        XCTAssertFalse((field(app).value as? String ?? "").contains("Check the weather"))
+        app.buttons["chat-options"].tap(); app.buttons["Find in Chat"].tap()
+        app.searchFields.firstMatch.tap(); app.searchFields.firstMatch.typeText("charger")
+        XCTAssertTrue(app.buttons.matching(identifier: "message-search-result").firstMatch.waitForExistence(timeout: 5))
+        capture("find-in-chat")
+        app.buttons.matching(identifier: "message-search-result").firstMatch.tap()
+        XCTAssertTrue(app.buttons["chat-options"].waitForExistence(timeout: 5))
+    }
+
+    func testCalendarAndReadingSettings() throws {
+        let app = launch()
+        openLibrary(app); app.buttons["Tasks"].tap(); app.buttons["library-add"].tap()
+        let title = app.textFields["followup-title"].exists ? app.textFields["followup-title"] : app.textViews["followup-title"]
+        title.tap(); title.typeText("Review the campus route")
+        app.buttons["save-followup"].tap()
+        app.buttons["followup-options"].tap(); app.buttons["Add to Calendar…"].tap()
+        XCTAssertTrue(app.navigationBars["New Event"].waitForExistence(timeout: 15))
+        capture("calendar-draft")
+        app.buttons.matching(identifier: "Cancel").firstMatch.tap()
+        XCTAssertTrue(app.buttons["complete-followup"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        app.buttons["open-sidebar"].tap(); app.buttons["sidebar-settings"].tap()
+        app.buttons["Voice & reading"].tap()
+        XCTAssertTrue(app.buttons["Faster"].waitForExistence(timeout: 5))
+        app.buttons["Faster"].tap()
+        capture("voice-reading")
     }
 
     func testLocalAttachmentTextExtraction() throws {

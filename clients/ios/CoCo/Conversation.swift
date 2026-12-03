@@ -6,6 +6,8 @@ struct Conversation: Codable, Identifiable, Equatable {
     var createdAt = Date.now
     var updatedAt = Date.now
     var isPinned = false
+    var parentChatID: UUID?
+    var parentMessageID: UUID?
     var projectID: UUID?
     var archivedAt: Date?
     var draft = ""

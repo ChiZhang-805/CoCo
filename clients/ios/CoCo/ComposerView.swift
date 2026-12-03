@@ -8,6 +8,7 @@ struct ComposerView: View {
     @Environment(AISettings.self) private var ai
     @Environment(DroneDreamAccount.self) private var account
     @Environment(SpeechInput.self) private var speech
+    @Environment(ReadingController.self) private var reading
     @Environment(\.cocoReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
@@ -26,6 +27,15 @@ struct ComposerView: View {
     var body: some View {
         @Bindable var store = store
         VStack(alignment: .leading, spacing: 8) {
+            if reading.messageID != nil {
+                HStack {
+                    Label(reading.isPaused ? "Reading paused" : "Reading aloud", systemImage: "speaker.wave.2").font(.footnote)
+                    Spacer()
+                    Button(reading.isPaused ? "Resume reading" : "Pause reading", systemImage: reading.isPaused ? "play.fill" : "pause.fill") { reading.togglePause() }
+                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    Button("Stop reading", systemImage: "xmark") { reading.stop() }.labelStyle(.iconOnly).frame(width: 44, height: 44)
+                }.padding(.horizontal, 12).background(Color("Surface"), in: .rect(cornerRadius: 18))
+            }
             if let issue = speech.issue { microphoneError(issue) }
             if let importIssue {
                 HStack {
@@ -180,6 +190,7 @@ struct ComposerView: View {
         if speech.isRecording { speech.stop() }
         else {
             focused = false
+            reading.stop()
             draftBeforeSpeech = store.draft
             dictationChatID = store.selectedChatID
             Task { await speech.start() }

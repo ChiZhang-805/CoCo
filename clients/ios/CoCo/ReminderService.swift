@@ -21,7 +21,7 @@ actor ReminderService {
         let allowed = try await center.requestAuthorization(options: [.alert, .sound])
         guard allowed else { throw ReminderError.permission }
         let pending = await center.pendingNotificationRequests()
-        guard pending.count < 60 else { throw ReminderError.limit }
+        guard pending.count < 60 || pending.contains(where: { $0.identifier == item.notificationID }) else { throw ReminderError.limit }
         let content = UNMutableNotificationContent()
         content.title = "Follow-up"
         content.body = item.title

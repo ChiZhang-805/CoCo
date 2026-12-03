@@ -13,6 +13,7 @@ struct SettingsView: View {
                 Section {
                     NavigationLink { AccountView() } label: { Label("DroneDream account", systemImage: "person.crop.circle") }
                     NavigationLink { AISettingsView() } label: { Label("AI connection", systemImage: "sparkles") }
+                    NavigationLink { VoiceSettingsView() } label: { Label("Voice & reading", systemImage: "speaker.wave.2") }
                     Button("Microphone & speech", systemImage: "mic") {
                         openURL(URL(string: UIApplication.openSettingsURLString)!)
                     }

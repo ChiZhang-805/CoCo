@@ -1,29 +1,41 @@
-import AVFoundation
+@preconcurrency import AVFoundation
 import Observation
 
 @MainActor @Observable
 final class ReadingController: NSObject, AVSpeechSynthesizerDelegate {
-    override init() { super.init(); synthesizer.delegate = self }
-    private let synthesizer = AVSpeechSynthesizer()
+    private var synthesizer: AVSpeechSynthesizer?
+    private var utteranceID: ObjectIdentifier?
     private(set) var messageID: UUID?
+    private(set) var isPaused = false
 
     func read(_ message: ChatMessage) {
         stop()
+        if synthesizer == nil { synthesizer = AVSpeechSynthesizer(); synthesizer?.delegate = self }
         messageID = message.id
         let utterance = AVSpeechUtterance(string: message.text)
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
-        synthesizer.speak(utterance)
+        let speed = UserDefaults.standard.string(forKey: "coco.readingSpeed") ?? "Natural"
+        utterance.rate = speed == "Slower" ? 0.4 : speed == "Faster" ? 0.6 : AVSpeechUtteranceDefaultSpeechRate
+        utteranceID = ObjectIdentifier(utterance)
+        synthesizer?.speak(utterance)
     }
 
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    func togglePause() {
+        guard let synthesizer else { return }
+        if isPaused { if synthesizer.continueSpeaking() { isPaused = false } }
+        else if synthesizer.pauseSpeaking(at: .immediate) { isPaused = true }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { finish(utterance) }
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { finish(utterance) }
+    private nonisolated func finish(_ utterance: AVSpeechUtterance) {
+        let id = ObjectIdentifier(utterance)
         Task { @MainActor [weak self] in
-            guard let self, !self.synthesizer.isSpeaking else { return }
-            self.messageID = nil
+            guard let self, self.utteranceID == id else { return }
+            self.messageID = nil; self.utteranceID = nil; self.isPaused = false
         }
     }
-
     func stop() {
-        synthesizer.stopSpeaking(at: .immediate)
-        messageID = nil
+        utteranceID = nil; messageID = nil; isPaused = false
+        synthesizer?.stopSpeaking(at: .immediate)
     }
 }

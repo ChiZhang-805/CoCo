@@ -12,6 +12,7 @@ struct RootView: View {
     @State private var sidebarShown = ProcessInfo.processInfo.arguments.contains("--ui-testing") && ProcessInfo.processInfo.arguments.contains("--preview-sidebar")
     @State private var settingsPresented = false
     @State private var libraryPresented = false
+    @State private var searchPresented = false
     @State private var devicePresented = false
     @State private var renaming = false
     @State private var deleting = false
@@ -21,7 +22,7 @@ struct RootView: View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 NavigationStack {
-                    AskView(isObscured: sidebarShown || renaming || deleting || settingsPresented || devicePresented || libraryPresented)
+                    AskView(isObscured: sidebarShown || renaming || deleting || settingsPresented || devicePresented || libraryPresented || searchPresented)
                         .navigationTitle("CoCo")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
@@ -42,6 +43,10 @@ struct RootView: View {
                                     }
                                     Button(store.currentChat.archivedAt == nil ? "Archive Chat" : "Restore Chat", systemImage: "archivebox") { store.toggleArchive() }.disabled(store.currentChat.isEmpty)
                                     ShareLink(item: store.exportText) { Label("Export Chat", systemImage: "square.and.arrow.up") }
+                                    Button("Find in Chat", systemImage: "magnifyingglass") { searchPresented = true }
+                                    if let parentID = store.currentChat.parentChatID, store.conversations.contains(where: { $0.id == parentID }) {
+                                        Button("Original Chat", systemImage: "arrow.uturn.backward") { store.openMessage(chatID: parentID, messageID: store.currentChat.parentMessageID) }
+                                    }
                                     Button("Library", systemImage: "books.vertical") { libraryPresented = true }
                                     Divider()
                                     Button("Delete Chat…", systemImage: "trash", role: .destructive) { deleting = true }
@@ -90,6 +95,7 @@ struct RootView: View {
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: sidebarShown)
         }
+        .sheet(isPresented: $searchPresented) { ChatSearchView(chatID: store.selectedChatID) }
         .sheet(isPresented: $libraryPresented) { LibraryView() }
         .sheet(isPresented: $settingsPresented) { SettingsView() }
         .sheet(isPresented: $devicePresented) {
@@ -115,7 +121,7 @@ struct RootView: View {
         }
         .onChange(of: notifications.pending, initial: true) { _, value in
             guard let value else { return }
-            sidebarShown = false; libraryPresented = false; settingsPresented = false; devicePresented = false
+            sidebarShown = false; libraryPresented = false; searchPresented = false; settingsPresented = false; devicePresented = false
             store.openMessage(chatID: value.chatID, messageID: value.messageID)
             notifications.pending = nil
         }

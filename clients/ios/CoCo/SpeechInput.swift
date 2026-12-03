@@ -14,6 +14,11 @@ final class SpeechInput {
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var sessionID: UUID?
 
+    private var dictationLocale: Locale {
+        let selection = UserDefaults.standard.string(forKey: "coco.dictationLanguage") ?? "System"
+        return selection == "System" ? .current : Locale(identifier: selection)
+    }
+
     func start() async {
         guard !isRecording, !isRequesting else { return }
         isRequesting = true
@@ -38,7 +43,7 @@ final class SpeechInput {
             return
         }
         guard sessionID == id, !Task.isCancelled else { return }
-        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")), recognizer.isAvailable else {
+        guard let recognizer = SFSpeechRecognizer(locale: dictationLocale), recognizer.isAvailable else {
             issue = "Speech recognition is unavailable. You can keep typing."
             return
         }

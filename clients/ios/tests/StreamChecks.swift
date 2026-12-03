@@ -37,6 +37,10 @@ import Foundation
         try expect(message.isSaved == nil && message.generationState == nil && message.text == "Original", "Existing message compatibility")
         let roundTrip = try JSONDecoder().decode(ChatMessage.self, from: JSONEncoder().encode(message))
         try expect(roundTrip == message, "Message round trip")
-        print("PASS: SSE framing, Unicode, malformed provider errors, endpoint validation, and legacy message persistence")
+        let list = "Overview\n- Review route\n2. Pack charger\n* [x] Call Sam\n- Review route\n```sh\n- ignore code\n```\n• Check weather"
+        try expect(ChecklistSuggestions.from(list) == ["Review route", "Pack charger", "Call Sam", "Check weather"], "Checklist selection excludes prose and fenced code and deduplicates")
+        try expect(ChecklistSuggestions.from((1...20).map { "- Step \($0)" }.joined(separator: "\n")).count == 12, "Checklist cap")
+        try expect(ChecklistSuggestions.from("Plain prose").isEmpty, "No invented tasks from prose")
+        print("PASS: checklist parsing and bounds; SSE framing, Unicode, malformed provider errors, endpoint validation, and legacy message persistence")
     }
 }

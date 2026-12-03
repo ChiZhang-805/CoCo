@@ -3,12 +3,16 @@ import SwiftUI
 struct ChatMessageView: View {
     @Environment(TaskStore.self) private var store
     @Environment(ReadingController.self) private var reading
+    @Environment(SpeechInput.self) private var speech
     @Environment(AISettings.self) private var ai
     @Environment(DroneDreamAccount.self) private var account
     @State private var addingFollowUp = false
+    @State private var editingMessage = false
+    @State private var makingChecklist = false
     @Environment(\.cocoReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var textSize = 16.0
     let message: ChatMessage
+    let chatID: UUID
 
     private var task: TaskRecord? { store.tasks.first { $0.id == message.taskID } }
 
@@ -45,11 +49,14 @@ struct ChatMessageView: View {
                         ShareLink(item: message.text) { Label("Share", systemImage: "square.and.arrow.up") }
                         Button(message.isSaved == true ? "Unsave" : "Save message", systemImage: "bookmark") { store.toggleSaved(message.id) }
                         Button(reading.messageID == message.id ? "Stop reading" : "Read aloud", systemImage: "speaker.wave.2") {
-                            if reading.messageID == message.id { reading.stop() } else { reading.read(message) }
+                            if reading.messageID == message.id { reading.stop() } else { if speech.isRecording { speech.stop() }; reading.read(message) }
                         }
+                        Button("Make checklist…", systemImage: "list.bullet.rectangle") { makingChecklist = true }
                         Button("Follow up…", systemImage: "checklist") { addingFollowUp = true }
                         Button("Branch from here", systemImage: "arrow.triangle.branch") { store.branch(at: message.id) }
-                        if message.role == .user { Button("Reuse message", systemImage: "square.and.pencil") { store.insertText(message.text) } }
+                        if message.role == .user {
+                            Button("Edit in new chat…", systemImage: "pencil") { editingMessage = true }
+                            Button("Reuse message", systemImage: "square.and.pencil") { store.insertText(message.text) } }
                     }.labelStyle(.iconOnly).font(.callout).frame(width: 44, height: 44).foregroundStyle(Color("SecondaryText"))
                         .accessibilityIdentifier("message-actions-\(message.id.uuidString)")
                 }
@@ -73,6 +80,8 @@ struct ChatMessageView: View {
             if message.role == .assistant { Spacer(minLength: 0) }
         }
         .frame(maxWidth: .infinity, alignment: message.role == .user ? .trailing : .leading)
+        .sheet(isPresented: $editingMessage) { EditMessageView(message: message, chatID: chatID) }
+        .sheet(isPresented: $makingChecklist) { ChecklistEditor(message: message, chatID: chatID) }
         .sheet(isPresented: $addingFollowUp) { FollowUpEditor(message: message) }
     }
 }

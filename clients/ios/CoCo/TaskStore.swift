@@ -169,7 +169,8 @@ final class TaskStore {
         guard let index = conversations.firstIndex(where: { $0.id == selectedChatID }) else { return }
         var updated = conversations
         updated[index].attachments.removeAll { $0.id == file.id }
-        if commit(chats: updated, tasks: tasks, selected: selectedChatID) { removeFile(file) }
+        if commit(chats: updated, tasks: tasks, selected: selectedChatID),
+           !conversations.contains(where: { chat in chat.attachments.contains(where: { $0.id == file.id }) || chat.messages.contains(where: { $0.attachments.contains(where: { $0.id == file.id }) }) }) { removeFile(file) }
     }
 
     func submit(settings: AISettings? = nil, account: DroneDreamAccount? = nil) {
@@ -291,6 +292,7 @@ final class TaskStore {
         guard let end = currentChat.messages.firstIndex(where: { $0.id == messageID }) else { return }
         var chat = Conversation()
         chat.title = String((currentChat.title + " · branch").prefix(100))
+        chat.parentChatID = currentChat.id; chat.parentMessageID = messageID
         chat.projectID = currentChat.projectID
         chat.messages = currentChat.messages[...end].map { item in
             // A branch references the text and files, never a second live task or generation.
@@ -298,6 +300,31 @@ final class TaskStore {
                         isSaved: false, source: item.source, model: item.model, attachments: item.attachments)
         }
         _ = commit(chats: [chat] + conversations, tasks: tasks, selected: chat.id)
+    }
+
+    func editMessageDraft(chatID: UUID, messageID: UUID, text: String) -> Bool {
+        guard let source = conversations.first(where: { $0.id == chatID }),
+              let end = source.messages.firstIndex(where: { $0.id == messageID && $0.role == .user }) else {
+            errorMessage = "The original message is no longer available."; return false
+        }
+        var chat = Conversation()
+        chat.title = String((source.title + " · edit").prefix(100))
+        chat.parentChatID = source.id; chat.parentMessageID = messageID; chat.projectID = source.projectID
+        chat.messages = source.messages.prefix(end).map { item in
+            ChatMessage(id: UUID(), role: item.role, text: item.text, createdAt: item.createdAt,
+                        isSaved: false, source: item.source, model: item.model, attachments: item.attachments)
+        }
+        chat.draft = text; chat.attachments = source.messages[end].attachments
+        return commit(chats: [chat] + conversations, tasks: tasks, selected: chat.id)
+    }
+
+    func addFollowUps(titles: [String], chatID: UUID, messageID: UUID) -> Bool {
+        guard let chat = conversations.first(where: { $0.id == chatID }), chat.messages.contains(where: { $0.id == messageID }),
+              !titles.isEmpty, titles.count <= 12 else { errorMessage = "The source message is unavailable, or the checklist is empty."; return false }
+        let trimmed = titles.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)) }.filter { !$0.isEmpty }
+        guard !trimmed.isEmpty else { return false }
+        let items = trimmed.map { FollowUp(chatID: chatID, messageID: messageID, title: $0) }
+        return commit(chats: conversations, tasks: tasks, selected: selectedChatID, followUps: items + followUps)
     }
 
     func toggleArchive() {
@@ -361,6 +388,40 @@ final class TaskStore {
             return false
         }
         return true
+    }
+
+    func updateFollowUp(_ original: FollowUp, title: String, dueDate: Date?) async -> Bool {
+        guard let old = followUps.first(where: { $0.id == original.id }), !title.isEmpty else { return false }
+        var item = old
+        item.title = String(title.prefix(200))
+        item.dueDate = old.completedAt == nil ? dueDate : old.dueDate
+        item.reminderScheduled = false
+        if item.completedAt == nil, item.dueDate != nil {
+            do { try await ReminderService.shared.schedule(item); item.reminderScheduled = true }
+            catch { errorMessage = error.localizedDescription; return false }
+        }
+        var updated = followUps
+        guard let index = updated.firstIndex(where: { $0.id == old.id }), updated[index] == old else {
+            await restoreReminder(after: item)
+            errorMessage = "This follow-up changed. Open it again to edit."
+            return false
+        }
+        updated[index] = item
+        guard commit(chats: conversations, tasks: tasks, selected: selectedChatID, followUps: updated) else {
+            await restoreReminder(after: item)
+            return false
+        }
+        if !item.reminderScheduled { await ReminderService.shared.cancel(item) }
+        return true
+    }
+
+    private func restoreReminder(after item: FollowUp) async {
+        await ReminderService.shared.cancel(item)
+        if let current = followUps.first(where: { $0.id == item.id }), current.reminderScheduled,
+           current.completedAt == nil, (current.dueDate ?? .distantPast) > .now {
+            do { try await ReminderService.shared.schedule(current) }
+            catch { errorMessage = "The previous reminder couldn’t be restored. Edit this follow-up to schedule it again." }
+        }
     }
 
     func toggleFollowUp(_ item: FollowUp) {

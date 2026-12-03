@@ -9,6 +9,8 @@ struct LibraryView: View {
     @State private var editingPrompt: SavedPrompt?
     @State private var editingProject: ChatProject?
     @State private var addingFollowUp = false
+    @State private var editingFollowUp: FollowUp?
+    @State private var calendarItem: FollowUp?
     private let sections = ["Saved", "Tasks", "Prompts", "Projects"]
 
     init(initialSection: String = "Saved") { _section = State(initialValue: initialSection) }
@@ -52,6 +54,8 @@ struct LibraryView: View {
             .sheet(item: $editingPrompt) { PromptEditor(prompt: $0) }
             .sheet(item: $editingProject) { ProjectEditor(project: $0) }
             .sheet(isPresented: $addingFollowUp) { FollowUpEditor() }
+            .sheet(item: $editingFollowUp) { FollowUpEditor(existing: $0) }
+            .sheet(item: $calendarItem) { CalendarEventView(item: $0).ignoresSafeArea() }
         }
     }
 
@@ -94,6 +98,12 @@ struct LibraryView: View {
                         }
                     }
                 }.buttonStyle(.plain)
+                Spacer(minLength: 0)
+                Menu("Follow-up options", systemImage: "ellipsis") {
+                    Button("Edit follow-up", systemImage: "pencil") { editingFollowUp = item }
+                    Button("Add to Calendar…", systemImage: "calendar.badge.plus") { calendarItem = item }
+                    Button("Delete", systemImage: "trash", role: .destructive) { store.deleteFollowUp(item) }
+                }.labelStyle(.iconOnly).frame(width: 44, height: 44).accessibilityIdentifier("followup-options")
             }
             .swipeActions { Button("Delete", role: .destructive) { store.deleteFollowUp(item) } }
         }
