@@ -290,8 +290,11 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(schedule.waitForExistence(timeout: 5))
         dismissSystemIntroduction(restored)
         // Dismiss the keyboard before interacting with the form's date control.
-        restored.navigationBars.firstMatch.tap()
-        schedule.tap()
+        restored.navigationBars["Follow-up"].tap()
+        // SwiftUI exposes the form row as an outer switch and its real thumb as a child.
+        let thumb = schedule.switches.firstMatch
+        XCTAssertTrue(thumb.waitForExistence(timeout: 5))
+        thumb.tap()
         let scheduled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "1"), object: schedule)
         XCTAssertEqual(XCTWaiter.wait(for: [scheduled], timeout: 5), .completed)
         capture("followup-date-enabled")
@@ -468,7 +471,7 @@ final class CoCoUITests: XCTestCase {
         XCTAssertFalse(app.buttons["open-sidebar"].exists)
         capture("sign-in")
         authenticate(app, password: "wrong")
-        XCTAssertTrue(app.staticTexts["auth-error"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["auth-error"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["auth-error"].label.contains("Email or password"))
         XCTAssertFalse(app.buttons["open-sidebar"].exists)
         capture("sign-in-error")

@@ -6,6 +6,7 @@ USERS = {"owner@example.test": "11111111-1111-4111-8111-111111111111", "second@e
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
     def respond(self, status, value):
+        print(self.command, self.path.split("?")[0], status, flush=True)
         body = json.dumps(value).encode()
         self.send_response(status); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def tokens(self, email):
