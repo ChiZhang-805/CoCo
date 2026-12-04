@@ -1,4 +1,6 @@
 import XCTest
+import UIKit
+import Vision
 
 @MainActor
 final class CoCoUITests: XCTestCase {
@@ -65,12 +67,37 @@ final class CoCoUITests: XCTestCase {
             systemNotNow.tap()
             XCTAssertTrue(systemNotNow.waitForNonExistence(timeout: 5))
         }
+        // Some iOS simulator builds draw the remote Passwords card without
+        // exposing its controls in either accessibility tree. Match the visible
+        // system title and button before tapping; never guess a fixed position.
+        if waitForPassword || (app.buttons["open-sidebar"].exists && !app.buttons["open-sidebar"].isHittable) {
+            dismissVisiblePasswordCard(app)
+        }
         // The first-use keyboard sheet can arrive after the first field tap.
         let introduction = app.buttons["Continue"]
         if app.keyboards.firstMatch.exists && introduction.waitForExistence(timeout: 1) {
             introduction.tap()
             XCTAssertTrue(introduction.waitForNonExistence(timeout: 5))
         }
+    }
+
+    private func dismissVisiblePasswordCard(_ app: XCUIApplication) {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return }
+        let recognition = VNRecognizeTextRequest()
+        recognition.recognitionLevel = .accurate
+        recognition.recognitionLanguages = ["en-US"]
+        recognition.usesLanguageCorrection = false
+        guard (try? VNImageRequestHandler(cgImage: image).perform([recognition])) != nil else { return }
+        let labels = (recognition.results ?? []).compactMap { observation -> (CGRect, String)? in
+            guard let candidate = observation.topCandidates(1).first, candidate.confidence > 0.8 else { return nil }
+            return (observation.boundingBox, candidate.string.lowercased())
+        }
+        guard labels.contains(where: { $0.1 == "save password?" }),
+              let button = labels.first(where: { $0.1 == "not now" }) else { return }
+        capture("system-password-card")
+        app.coordinate(withNormalizedOffset: CGVector(dx: button.0.midX, dy: 1 - button.0.midY)).tap()
+        let reachable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: app.buttons["open-sidebar"])
+        XCTAssertEqual(XCTWaiter.wait(for: [reachable], timeout: 10), .completed)
     }
 
     private func field(_ app: XCUIApplication) -> XCUIElement {
