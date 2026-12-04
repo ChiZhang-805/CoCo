@@ -60,18 +60,22 @@ final class CoCoUITests: XCTestCase {
         let notNow = app.buttons["Not Now"]
         if waitForPassword ? notNow.waitForExistence(timeout: 3) : notNow.exists {
             notNow.tap()
-            XCTAssertTrue(notNow.waitForNonExistence(timeout: 5))
+            // A remote AutoFill control can ignore its first accessibility tap.
+            // Continue to the visible-card fallback instead of failing early.
+            _ = notNow.waitForNonExistence(timeout: 3)
         }
         let systemNotNow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Not Now"]
         if systemNotNow.exists {
             systemNotNow.tap()
-            XCTAssertTrue(systemNotNow.waitForNonExistence(timeout: 5))
+            _ = systemNotNow.waitForNonExistence(timeout: 3)
         }
         // Some iOS simulator builds draw the remote Passwords card without
         // exposing its controls in either accessibility tree. Match the visible
         // system title and button before tapping; never guess a fixed position.
-        if waitForPassword || (app.buttons["open-sidebar"].exists && !app.buttons["open-sidebar"].isHittable) {
+        if waitForPassword || notNow.exists || systemNotNow.exists || (app.buttons["open-sidebar"].exists && !app.buttons["open-sidebar"].isHittable) {
             dismissVisiblePasswordCard(app)
+            XCTAssertTrue(notNow.waitForNonExistence(timeout: 10))
+            XCTAssertTrue(systemNotNow.waitForNonExistence(timeout: 5))
         }
         // The first-use keyboard sheet can arrive after the first field tap.
         let introduction = app.buttons["Continue"]
@@ -98,6 +102,7 @@ final class CoCoUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: button.0.midX, dy: 1 - button.0.midY)).tap()
         let reachable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: app.buttons["open-sidebar"])
         XCTAssertEqual(XCTWaiter.wait(for: [reachable], timeout: 10), .completed)
+        capture("system-password-card-dismissed")
     }
 
     private func field(_ app: XCUIApplication) -> XCUIElement {
@@ -508,12 +513,26 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 10))
         dismissSystemIntroduction(app, waitForPassword: true)
         field(app).tap(); field(app).typeText("Private owner draft")
+        XCTAssertEqual(field(app).value as? String, "Private owner draft")
+        capture("owner-input-after-sign-in")
         signOut(app)
         authenticate(app, email: "second@example.test")
         XCTAssertFalse((field(app).value as? String ?? "").contains("Private owner draft"))
+        field(app).tap(); field(app).typeText("Second account draft")
+        XCTAssertEqual(field(app).value as? String, "Second account draft")
+        capture("second-account-isolated-draft")
         signOut(app)
         authenticate(app)
-        XCTAssertTrue((field(app).value as? String ?? "").contains("Private owner draft"))
+        XCTAssertEqual(field(app).value as? String, "Private owner draft")
+        field(app).tap(); field(app).typeText(" restored")
+        XCTAssertEqual(field(app).value as? String, "Private owner draft restored")
+        capture("owner-draft-restored-and-editable")
+        app.terminate()
+        let restored = launch(reset: false)
+        XCTAssertEqual(field(restored).value as? String, "Private owner draft restored")
+        signOut(restored)
+        authenticate(restored, email: "second@example.test")
+        XCTAssertEqual(field(restored).value as? String, "Second account draft")
     }
 
     func testRegistrationWaitsForEmailConfirmation() throws {

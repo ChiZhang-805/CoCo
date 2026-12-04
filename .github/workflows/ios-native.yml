@@ -9,7 +9,7 @@ on:
       validation:
         description: Native validation or owner-only TestFlight upload
         type: choice
-        options: [full, auth, smoke, workspace, regression, context, reading, release, upload]
+        options: [full, auth, handoff, smoke, workspace, regression, context, reading, release, upload]
         default: full
       simulator_runner:
         description: Hosted simulator architecture
@@ -151,6 +151,9 @@ jobs:
           if [ "$VALIDATION" = smoke ]; then
             SKIP=(-only-testing:CoCoUITests/CoCoUITests/testAuthenticationAndAccountIsolation -only-testing:CoCoUITests/CoCoUITests/testNativePagesAndRecovery -only-testing:CoCoUITests/CoCoUITests/testProjectReferenceNotesAndAgenda)
           fi
+          if [ "$VALIDATION" = handoff ]; then
+            SKIP=(-only-testing:CoCoUITests/CoCoUITests/testAuthenticationAndAccountIsolation -only-testing:CoCoUITests/CoCoUITests/testChatHistoryAndAttachments -only-testing:CoCoUITests/CoCoUITests/testCalendarAndReadingSettings)
+          fi
           if [ "$VALIDATION" = auth ]; then
             SKIP=(-only-testing:CoCoUITests/CoCoUITests/testAuthenticationAndAccountIsolation -only-testing:CoCoUITests/CoCoUITests/testRegistrationWaitsForEmailConfirmation -only-testing:CoCoUITests/CoCoUITests/testEmailCodeSignIn -only-testing:CoCoUITests/CoCoUITests/testModelUnavailablePreservesDraft -only-testing:CoCoUITests/CoCoUITests/testNativePagesAndRecovery -only-testing:CoCoUITests/CoCoUITests/testChatHistoryAndAttachments -only-testing:CoCoUITests/CoCoUITests/testChatOutlineNavigation)
           fi
@@ -169,7 +172,7 @@ jobs:
           path: clients/ios/Build/*.log
           retention-days: 14
       - name: Check denied system microphone permission
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' && (matrix.suite == 'selected' || matrix.suite == 'auth') }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' && inputs.validation != 'handoff' && (matrix.suite == 'selected' || matrix.suite == 'auth') }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -183,7 +186,7 @@ jobs:
             -only-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" test-without-building | tee clients/ios/Build/permission.log
       - name: Check largest Dynamic Type
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' && (matrix.suite == 'selected' || matrix.suite == 'auth') }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' && inputs.validation != 'handoff' && (matrix.suite == 'selected' || matrix.suite == 'auth') }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -198,7 +201,7 @@ jobs:
             -only-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" test-without-building | tee clients/ios/Build/accessibility.log
       - name: Check native dark appearance
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' && (matrix.suite == 'selected' || matrix.suite == 'auth') }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' && inputs.validation != 'handoff' && (matrix.suite == 'selected' || matrix.suite == 'auth') }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
