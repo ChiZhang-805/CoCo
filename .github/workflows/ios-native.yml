@@ -50,6 +50,7 @@ jobs:
     timeout-minutes: 55
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         suite: ${{ fromJSON((inputs.validation == 'full' || github.event_name == 'push') && '["auth","chat","workspace"]' || '["selected"]') }}
     steps:

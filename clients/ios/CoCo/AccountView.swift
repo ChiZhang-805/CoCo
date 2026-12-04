@@ -28,6 +28,7 @@ struct AccountView: View {
         }.navigationTitle("DroneDream account").navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Sign out on this iPhone?", isPresented: $signingOut, titleVisibility: .visible) {
                 Button("Sign out", role: .destructive) { store.stopGeneration(); store.saveDraft(); account.signOut() }
+                    .accessibilityIdentifier("confirm-sign-out")
             }
     }
 }

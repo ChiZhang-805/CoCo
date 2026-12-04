@@ -48,9 +48,9 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
         app.buttons["DroneDream account"].tap(); app.buttons["sign-out"].tap()
-        let confirmation = app.buttons.matching(NSPredicate(format: "label == %@", "Sign out")).allElementsBoundByIndex.last
-        XCTAssertNotNil(confirmation)
-        confirmation?.tap()
+        let confirmation = app.buttons["confirm-sign-out"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.tap()
         XCTAssertTrue(app.buttons["auth-submit"].waitForExistence(timeout: 10))
     }
 
