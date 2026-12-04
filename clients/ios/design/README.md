@@ -23,7 +23,21 @@
 
 `ios-native.yml` 的 auth 模式覆盖登录拒绝、注册确认、验证码、账号隔离与恢复、不可用模型保留草稿、聊天菜单、权限拒绝、最大辅助字号和深色外观。纯 Swift 检查覆盖服务错误、流式解析、档案兼容与旧模拟内容过滤。测试服务只绑定 loopback，由 Debug 编译路径启用。模拟器使用 ad-hoc 签名与仅针对 iphonesimulator 的 Keychain 权限，仍通过系统 Keychain 保存测试会话；Release 不包含 HTTP 测试入口、ATS 放宽设置或模拟器权限文件。固定测试回复只存在于测试服务器，不会打包进 App。
 
-[设备 Release 与上传边界检查 47399927773](https://github.com/ChiZhang-805/CoCo/actions/runs/47399927773) 通过。2026-12-04 [签名上传 47403938424](https://github.com/ChiZhang-805/CoCo/actions/runs/47403938424) 从 `8087c0e` 发布 `0.1.0 (33)`，Apple 已为 VALID / INTERNAL_ONLY / IN_BETA_TESTING；CoCo - Personal 仅本人 1 人，自动分发关闭，NAVA 不变。注册确认、验证码、无模型保留草稿、页面恢复、权限拒绝、最大字号与深色外观已有通过记录；完整模拟器回归仍未通过。失败包含系统 Passwords 卡片未暴露自动化控件、输入焦点与系统界面超时；测试已增加可见密码卡片识别，并启动 [47406088908](https://github.com/ChiZhang-805/CoCo/actions/runs/47406088908) 复验，当前不宣称其通过。What to Test 明确保留账号切换、首次输入、日历和真实服务的设备验收项；详见 [TestFlight 操作手册](../TestFlight.md)。旧版模拟任务录制脚本已退役。
+17 项不同的原生 UI 用例已在相同 App 源码上分批通过，重点覆盖系统密码卡片关闭后的输入、A/B/A 账号切换后的草稿隔离与重启恢复，以及日历取消、重新打开、保存、返回后继续输入。
+
+| 范围 | 通过数 | 证据 |
+| --- | ---: | --- |
+| 登录、注册、验证码、账号隔离、历史与模型不可用 | 6 | [auth 全组](https://github.com/ChiZhang-805/CoCo/actions/runs/47426346163)、[最终账号复验](https://github.com/ChiZhang-805/CoCo/actions/runs/47444237415) |
+| 编辑、搜索、引用、阅读、目录与收藏定位 | 5 | [chat 全组](https://github.com/ChiZhang-805/CoCo/actions/runs/47426346163) |
+| 日历取消／保存／返回及阅读设置 | 1 | [handoff 中的日历用例](https://github.com/ChiZhang-805/CoCo/actions/runs/47432292120) |
+| 项目笔记、Agenda、工作区工具与持久化 | 2 | [workspace 中的两项通过记录](https://github.com/ChiZhang-805/CoCo/actions/runs/47414788866) |
+| 麦克风拒绝、最大辅助字号、深色外观 | 3 | [独立检查步骤](https://github.com/ChiZhang-805/CoCo/actions/runs/47426346163) |
+
+以上不是一次完整 CI 全绿：完整 ARM 运行的 workspace job 因托管容量不足未获得 runner；另一次 Intel 账号复验在重启后读取 XCTest 界面快照超时，最终 ARM 账号复验完整通过。旧 handoff 运行中邮箱尚未获得焦点的问题已修正并在最终账号复验中通过。复用证据的 `c89ddc4` 到上传源码 `7003d02`，`CoCo` 与 `CoCo.xcodeproj` Git tree 完全一致；后续提交只调整测试和工作流。测试保留精确文本、账号间隔离、重启和返回操作断言，没有跳过失败断言。
+
+[设备 Release 检查 47414686258](https://github.com/ChiZhang-805/CoCo/actions/runs/47414686258) 和 8 项上传边界检查通过。真实认证服务只读设置检查为 HTTP 200，邮箱登录和注册启用，新注册仍需邮件确认；没有使用本人的密码或发送邮件。UI 登录用例使用 Debug loopback 服务，不能替代本人真机上的真实账号／模型、音频和通知送达验收。
+
+[0.1.0 (34) 签名上传 47447202359](https://github.com/ChiZhang-805/CoCo/actions/runs/47447202359) 已成功，源码 `7003d02`；Apple 已为 `VALID` / `INTERNAL_ONLY` / `IN_BETA_TESTING`。已核对 CoCo - Personal 为唯一内部组、仅本人 1 人、自动分发关闭、无公开链接，What to Test 与本地说明一致。公开仓库保持 PUBLIC。详见 [TestFlight 操作手册](../TestFlight.md)。旧版模拟任务录制脚本已退役。
 
 ## 历史版本证据
 
@@ -349,6 +363,6 @@ CoCo 已进入 TestFlight 单人内测：NAVA 原内部测试人员继续只测�
 
 本人已创建 CoCo - Your Flight Bot（App ID `6842136608`），工程使用已注册 Bundle ID `com.chizhang.cocobot`、Team `P9N6YYZ7Y9`。`Build.sh` 保持模拟器验证；`ios-native.yml` 的 release/upload 选项通过 `ios-testflight.yml` / `Archive.sh` 提供设备 Release 检查及手动 Internal Only 上传。Windows 可按操作手册配置 CoCo 独立的 GitHub 签名 Secrets。
 
-本人已确认其他成员仅访问 NAVA；Apple API 再次核实 `CoCo - Personal` 为唯一内部组、只有本人一个成员、自动分发关闭且无公开链接。最新 `0.1.0 (32)` 在 [Actions 47071887248](https://github.com/ChiZhang-805/CoCo/actions/runs/47071887248) 完成签名归档和上传（源提交 `4105b57`），Apple 已处理为 `VALID` / `INTERNAL_ONLY`，加入个人组后状态为 `IN_BETA_TESTING`。本次依据实际系统加密依赖声明不使用非豁免加密；旧 build 31 未修改。真机安装与体验待本人确认。本机签名材料位于项目忽略目录 `.private/AppleSigning`；实际用于 Mac 导入的是 `CoCo-Distribution-Apple.p12`，不属于构建清理范围。手册包含默认组、Individual Testers、全局权限例外及误分发处理；这些项目不能仅凭单人组名称视为已通过。真机验收以实际 iOS 版本、外观、字号、显示缩放与 Reduce Motion 为准。
+本人已确认其他成员仅访问 NAVA；Apple API 再次核实 `CoCo - Personal` 为唯一内部组、只有本人一个成员、自动分发关闭且无公开链接。当时的 `0.1.0 (32)` 在 [Actions 47071887248](https://github.com/ChiZhang-805/CoCo/actions/runs/47071887248) 完成签名归档和上传（源提交 `4105b57`），Apple 已处理为 `VALID` / `INTERNAL_ONLY`，加入个人组后状态为 `IN_BETA_TESTING`。本次依据实际系统加密依赖声明不使用非豁免加密；旧 build 31 未修改。真机安装与体验待本人确认。本机签名材料位于项目忽略目录 `.private/AppleSigning`；实际用于 Mac 导入的是 `CoCo-Distribution-Apple.p12`，不属于构建清理范围。手册包含默认组、Individual Testers、全局权限例外及误分发处理；这些项目不能仅凭单人组名称视为已通过。真机验收以实际 iOS 版本、外观、字号、显示缩放与 Reduce Motion 为准。
 
 </details>
