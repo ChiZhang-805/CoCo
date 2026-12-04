@@ -50,7 +50,8 @@ defaults:
 jobs:
   validate:
     if: github.event_name == 'push' || inputs.mode == 'validate'
-    runs-on: macos-26
+    # Match the upload host; ARM hosted capacity can reject queued jobs.
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
