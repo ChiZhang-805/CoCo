@@ -11,6 +11,11 @@ on:
         type: choice
         options: [full, auth, smoke, workspace, regression, context, reading, release, upload]
         default: full
+      simulator_runner:
+        description: Hosted simulator architecture
+        type: choice
+        options: [macos-26-intel, macos-26]
+        default: macos-26-intel
       build_number:
         description: Upload build number; blank uses the workflow run number
         type: string
@@ -41,7 +46,7 @@ jobs:
   simulator:
     if: inputs.validation != 'release' && inputs.validation != 'upload'
     name: simulator (${{ matrix.suite }})
-    runs-on: macos-26-intel
+    runs-on: ${{ inputs.simulator_runner || 'macos-26-intel' }}
     timeout-minutes: 55
     strategy:
       fail-fast: false
