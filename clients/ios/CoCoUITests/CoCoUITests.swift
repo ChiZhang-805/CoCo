@@ -48,35 +48,35 @@ final class CoCoUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
         app.buttons["DroneDream account"].tap(); app.buttons["sign-out"].tap()
-        let confirmation = app.buttons["confirm-sign-out"]
+        let confirmation = app.sheets["Sign out on this iPhone?"].buttons["confirm-sign-out"].firstMatch
         XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
         confirmation.tap()
         XCTAssertTrue(app.buttons["auth-submit"].waitForExistence(timeout: 10))
     }
 
     private func dismissSystemIntroduction(_ app: XCUIApplication, waitForPassword: Bool = false) {
-        // AutoFill is a remote-hosted sheet: its button is exposed at app scope,
-        // even when its title is absent from both app and SpringBoard snapshots.
-        let notNow = app.buttons["Not Now"]
-        if waitForPassword ? notNow.waitForExistence(timeout: 3) : notNow.exists {
-            notNow.tap()
-            // A remote AutoFill control can ignore its first accessibility tap.
-            // Continue to the visible-card fallback instead of failing early.
-            _ = notNow.waitForNonExistence(timeout: 3)
+        let notNow = app.buttons["Not Now"].firstMatch
+        let systemNotNow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Not Now"].firstMatch
+        // The app becomes visible before the remote Passwords service finishes
+        // presenting its first-use card. Wait for that service after sign-in.
+        if waitForPassword { _ = notNow.waitForExistence(timeout: 10) }
+        for attempt in 0..<3 {
+            if notNow.exists && notNow.isHittable {
+                if attempt == 0 { notNow.tap() }
+                else { notNow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+                if notNow.waitForNonExistence(timeout: 3) { break }
+            } else if systemNotNow.exists && systemNotNow.isHittable {
+                systemNotNow.tap()
+                if systemNotNow.waitForNonExistence(timeout: 3) { break }
+            } else if app.buttons["open-sidebar"].exists && !app.buttons["open-sidebar"].isHittable {
+                // Only invoke Vision for an actually obscured app. Its cold
+                // initialization can outlast the remote card's presentation;
+                // re-query the now-visible controls on the next iteration.
+                dismissVisiblePasswordCard(app)
+            } else { break }
         }
-        let systemNotNow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Not Now"]
-        if systemNotNow.exists {
-            systemNotNow.tap()
-            _ = systemNotNow.waitForNonExistence(timeout: 3)
-        }
-        // Some iOS simulator builds draw the remote Passwords card without
-        // exposing its controls in either accessibility tree. Match the visible
-        // system title and button before tapping; never guess a fixed position.
-        if waitForPassword || notNow.exists || systemNotNow.exists || (app.buttons["open-sidebar"].exists && !app.buttons["open-sidebar"].isHittable) {
-            dismissVisiblePasswordCard(app)
-            XCTAssertTrue(notNow.waitForNonExistence(timeout: 10))
-            XCTAssertTrue(systemNotNow.waitForNonExistence(timeout: 5))
-        }
+        XCTAssertTrue(notNow.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(systemNotNow.waitForNonExistence(timeout: 5))
         // The first-use keyboard sheet can arrive after the first field tap.
         let introduction = app.buttons["Continue"]
         if app.keyboards.firstMatch.exists && introduction.waitForExistence(timeout: 1) {
