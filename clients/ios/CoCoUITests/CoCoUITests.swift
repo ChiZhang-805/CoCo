@@ -17,8 +17,20 @@ final class CoCoUITests: XCTestCase {
     }
 
     private func authenticate(_ app: XCUIApplication, email: String = "owner@example.test", password: String = "Test-password-123") {
-        XCTAssertTrue(app.textFields["auth-email"].waitForExistence(timeout: 10))
-        app.textFields["auth-email"].tap(); app.textFields["auth-email"].typeText(email)
+        let emailField = app.textFields["auth-email"]
+        XCTAssertTrue(emailField.waitForExistence(timeout: 10))
+        XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true AND isEnabled == true"), object: emailField)], timeout: 5) == .completed)
+        emailField.tap()
+        let keyboard = app.keyboards.firstMatch
+        // The returning sign-in view can be visible while the previous sheet's
+        // keyboard dismissal is finishing. Wait for a real keyboard before typing.
+        if !keyboard.waitForExistence(timeout: 5) {
+            capture("sign-in-before-keyboard-refocus")
+            emailField.tap()
+        }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        emailField.typeText(email)
+        XCTAssertEqual(emailField.value as? String, email)
         app.secureTextFields["auth-password"].tap(); app.secureTextFields["auth-password"].typeText(password)
         app.buttons["auth-submit"].tap()
         if password == "Test-password-123" {
@@ -51,7 +63,9 @@ final class CoCoUITests: XCTestCase {
         let confirmation = app.sheets["Sign out on this iPhone?"].buttons["confirm-sign-out"].firstMatch
         XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
         confirmation.tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["auth-submit"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
     }
 
     private func dismissSystemIntroduction(_ app: XCUIApplication, waitForPassword: Bool = false) {
