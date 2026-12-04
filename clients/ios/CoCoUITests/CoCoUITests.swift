@@ -492,7 +492,8 @@ final class CoCoUITests: XCTestCase {
         app.buttons["followup-options"].tap(); app.buttons["Add to Calendar…"].tap()
         XCTAssertTrue(app.navigationBars["New Event"].waitForExistence(timeout: 15))
         XCTAssertTrue(eventTitle.waitForExistence(timeout: 5))
-        let addEvent = app.navigationBars["New Event"].buttons["Add"]
+        // EventKit on iOS 26 exposes its save control as Done (done-button).
+        let addEvent = app.navigationBars["New Event"].buttons["done-button"]
         XCTAssertTrue(addEvent.waitForExistence(timeout: 5))
         XCTAssertTrue(addEvent.isEnabled)
         addEvent.tap()
@@ -547,7 +548,11 @@ final class CoCoUITests: XCTestCase {
         signOut(app)
         authenticate(app)
         XCTAssertEqual(field(app).value as? String, "Private owner draft")
-        field(app).tap(); field(app).typeText(" restored")
+        // Explicitly place the caret after the restored, single-line draft.
+        // A center tap may put it before the text after focus restoration.
+        let restoredDraft = field(app)
+        restoredDraft.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        restoredDraft.typeText(" restored")
         XCTAssertEqual(field(app).value as? String, "Private owner draft restored")
         capture("owner-draft-restored-and-editable")
         app.terminate()
