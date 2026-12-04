@@ -2,7 +2,7 @@
 
 目标：NAVA 的现有内部测试人员继续只测试 NAVA；CoCo 首批只分发给项目所有者本人。先检查 App 访问权限与全部 TestFlight 入口，再上传 CoCo；构建处理完成后再次核对接收范围，最后由本人安装。
 
-本文供本人或受委托员工逐步执行。2026-12-03 已按本人授权完成 [0.1.0 (32) 签名上传](https://github.com/ChiZhang-805/CoCo/actions/runs/47071887248)；Apple 状态为 `VALID` / `INTERNAL_ONLY`，加入 CoCo - Personal 后为 `IN_BETA_TESTING`。再次核对唯一内部组仅本人 1 名成员、自动分发关闭、无公开链接、无其他 CoCo 测试人员，英文 What to Test 已保存。加密声明采用第 7 节的系统加密豁免依据，旧 build 31 未修改；本人手机安装与真实服务验收仍待完成。本人已确认其他成员只访问 NAVA，本次没有修改 NAVA。下文“本人”专指 CoCo 所有者，不是代操作员工。
+本文供本人或受委托员工逐步执行。2026-12-04 已按本人授权完成 [0.1.0 (33) 签名上传](https://github.com/ChiZhang-805/CoCo/actions/runs/47403938424)，上传源码 `8087c0e`；Apple 为 `VALID` / `INTERNAL_ONLY` / `IN_BETA_TESTING`。已加入 CoCo - Personal 并再次核对唯一内部组仅本人 1 名成员、自动分发关闭、无公开链接，What to Test 已保存。Release 与上传边界检查通过；模拟器完整回归尚未通过，测试说明明确要求在真机核对密码弹窗后的输入、账号切换、日历交接、音频和通知。当前完整复验为 [47406088908](https://github.com/ChiZhang-805/CoCo/actions/runs/47406088908)，不得将排队或运行中记为通过。加密声明依据第 7 节，旧构建与 NAVA 未修改。本人已确认其他成员只访问 NAVA；下文“本人”专指 CoCo 所有者，不是代操作员工。
 
 ## 1 开始前准备
 
@@ -183,7 +183,7 @@ Apple 指出 **App Store Connect Users** 组会自动获得符合条件的构建
 
 可直接使用的英文测试说明：
 
-> Private owner test. Sign in before entering CoCo. Check password and email-code sign-in, registration confirmation, sign-out and account separation. The chat menu is simplified; Profile keeps native grouped settings and links to the CoCo module on getdronedream.com. Check real model replies, unavailable-service draft retention, attachments and relaunch recovery. No sample orders, simulated task progress, payments or robot execution are provided. Audio, notifications and actual account access require device verification.
+> Private owner test. Sign in before entering CoCo. Check password and email-code sign-in, registration confirmation, sign-out and account separation. The chat menu is simplified; Profile keeps native grouped settings and getdronedream.com help links. Check model replies, unavailable-service drafts, attachments and relaunch recovery. Simulator regression is incomplete: verify typing after the system Save Password prompt, switching accounts and calendar handoff on your iPhone. Audio, notifications and real account access require device verification. No demo orders, simulated task progress, payments or robot execution.
 
 **操作结果：** 构建已可由本人测试，实际接收人集合严格只有本人；NAVA 继续沿用其原分发。不要以“个人组里只有 1 人”替代对全部关联组的核对。
 

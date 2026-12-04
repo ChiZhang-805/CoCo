@@ -23,7 +23,7 @@
 
 `ios-native.yml` 的 auth 模式覆盖登录拒绝、注册确认、验证码、账号隔离与恢复、不可用模型保留草稿、聊天菜单、权限拒绝、最大辅助字号和深色外观。纯 Swift 检查覆盖服务错误、流式解析、档案兼容与旧模拟内容过滤。测试服务只绑定 loopback，由 Debug 编译路径启用。模拟器使用 ad-hoc 签名与仅针对 iphonesimulator 的 Keychain 权限，仍通过系统 Keychain 保存测试会话；Release 不包含 HTTP 测试入口、ATS 放宽设置或模拟器权限文件。固定测试回复只存在于测试服务器，不会打包进 App。
 
-Release 验证与 TestFlight 上传使用独立工作流阶段。仅上传到 CoCo - Personal，唯一测试者为本人，自动分发关闭；NAVA 不变。当前新版本的运行编号和 Apple 处理结果会在验证后记入 [TestFlight 操作手册](../TestFlight.md)。旧版模拟任务录制脚本已退役。
+[设备 Release 与上传边界检查 47399927773](https://github.com/ChiZhang-805/CoCo/actions/runs/47399927773) 通过。2026-12-04 [签名上传 47403938424](https://github.com/ChiZhang-805/CoCo/actions/runs/47403938424) 从 `8087c0e` 发布 `0.1.0 (33)`，Apple 已为 VALID / INTERNAL_ONLY / IN_BETA_TESTING；CoCo - Personal 仅本人 1 人，自动分发关闭，NAVA 不变。注册确认、验证码、无模型保留草稿、页面恢复、权限拒绝、最大字号与深色外观已有通过记录；完整模拟器回归仍未通过。失败包含系统 Passwords 卡片未暴露自动化控件、输入焦点与系统界面超时；测试已增加可见密码卡片识别，并启动 [47406088908](https://github.com/ChiZhang-805/CoCo/actions/runs/47406088908) 复验，当前不宣称其通过。What to Test 明确保留账号切换、首次输入、日历和真实服务的设备验收项；详见 [TestFlight 操作手册](../TestFlight.md)。旧版模拟任务录制脚本已退役。
 
 ## 历史版本证据
 
