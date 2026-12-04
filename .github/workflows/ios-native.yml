@@ -40,8 +40,13 @@ jobs:
       build_number: ${{ inputs.build_number }}
   simulator:
     if: inputs.validation != 'release' && inputs.validation != 'upload'
+    name: simulator (${{ matrix.suite }})
     runs-on: macos-26-intel
     timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON((inputs.validation == 'full' || github.event_name == 'push') && '["auth","chat","workspace"]' || '["selected"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 26.6
@@ -113,6 +118,7 @@ jobs:
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
           VALIDATION: ${{ inputs.validation || 'full' }}
+          SUITE: ${{ matrix.suite }}
         run: |
           set -o pipefail
           mkdir -p clients/ios/Build
@@ -129,6 +135,13 @@ jobs:
           fi
           if [ "$VALIDATION" = reading ]; then
             SKIP=(-only-testing:CoCoUITests/CoCoUITests/testReaderRefinementAndStyle -only-testing:CoCoUITests/CoCoUITests/testChatOutlineNavigation -only-testing:CoCoUITests/CoCoUITests/testQuotedDraftAndTemplate -only-testing:CoCoUITests/CoCoUITests/testProjectReferenceNotesAndAgenda)
+          fi
+          if [ "$SUITE" = auth ]; then
+            SKIP=(-only-testing:CoCoUITests/CoCoUITests/testAuthenticationAndAccountIsolation -only-testing:CoCoUITests/CoCoUITests/testRegistrationWaitsForEmailConfirmation -only-testing:CoCoUITests/CoCoUITests/testEmailCodeSignIn -only-testing:CoCoUITests/CoCoUITests/testModelUnavailablePreservesDraft -only-testing:CoCoUITests/CoCoUITests/testNativePagesAndRecovery -only-testing:CoCoUITests/CoCoUITests/testChatHistoryAndAttachments)
+          elif [ "$SUITE" = chat ]; then
+            SKIP=(-only-testing:CoCoUITests/CoCoUITests/testReaderRefinementAndStyle -only-testing:CoCoUITests/CoCoUITests/testChatOutlineNavigation -only-testing:CoCoUITests/CoCoUITests/testQuotedDraftAndTemplate -only-testing:CoCoUITests/CoCoUITests/testSavedMessageReopensAtOriginal -only-testing:CoCoUITests/CoCoUITests/testChatEditingSearchAndChecklist)
+          elif [ "$SUITE" = workspace ]; then
+            SKIP=(-only-testing:CoCoUITests/CoCoUITests/testCalendarAndReadingSettings -only-testing:CoCoUITests/CoCoUITests/testProjectReferenceNotesAndAgenda -only-testing:CoCoUITests/CoCoUITests/testWorkspaceToolsAndPersistence)
           fi
           if [ "$VALIDATION" = smoke ]; then
             SKIP=(-only-testing:CoCoUITests/CoCoUITests/testAuthenticationAndAccountIsolation -only-testing:CoCoUITests/CoCoUITests/testNativePagesAndRecovery -only-testing:CoCoUITests/CoCoUITests/testProjectReferenceNotesAndAgenda)
@@ -147,11 +160,11 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: coco-native-logs
+          name: coco-native-logs-${{ matrix.suite }}
           path: clients/ios/Build/*.log
           retention-days: 14
       - name: Check denied system microphone permission
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' && (matrix.suite == 'selected' || matrix.suite == 'auth') }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -165,7 +178,7 @@ jobs:
             -only-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" test-without-building | tee clients/ios/Build/permission.log
       - name: Check largest Dynamic Type
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' && (matrix.suite == 'selected' || matrix.suite == 'auth') }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -180,7 +193,7 @@ jobs:
             -only-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" test-without-building | tee clients/ios/Build/accessibility.log
       - name: Check native dark appearance
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' && (matrix.suite == 'selected' || matrix.suite == 'auth') }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -213,7 +226,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: coco-native-screenshots
+          name: coco-native-screenshots-${{ matrix.suite }}
           path: |
             clients/ios/Build/Screenshots/
             clients/ios/Build/Attachments/*.png
@@ -232,7 +245,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: coco-native-iphone-15-plus
+          name: coco-native-iphone-15-plus-${{ matrix.suite }}
           path: |
             clients/ios/Build/Screenshots/
             clients/ios/Build/Attachments/
