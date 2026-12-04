@@ -9,7 +9,7 @@ on:
       validation:
         description: Native validation or owner-only TestFlight upload
         type: choice
-        options: [full, auth, workspace, regression, context, reading, release, upload]
+        options: [full, auth, smoke, workspace, regression, context, reading, release, upload]
         default: full
       build_number:
         description: Upload build number; blank uses the workflow run number
@@ -130,6 +130,9 @@ jobs:
           if [ "$VALIDATION" = reading ]; then
             SKIP=(-only-testing:CoCoUITests/CoCoUITests/testReaderRefinementAndStyle -only-testing:CoCoUITests/CoCoUITests/testChatOutlineNavigation -only-testing:CoCoUITests/CoCoUITests/testQuotedDraftAndTemplate -only-testing:CoCoUITests/CoCoUITests/testProjectReferenceNotesAndAgenda)
           fi
+          if [ "$VALIDATION" = smoke ]; then
+            SKIP=(-only-testing:CoCoUITests/CoCoUITests/testAuthenticationAndAccountIsolation -only-testing:CoCoUITests/CoCoUITests/testNativePagesAndRecovery -only-testing:CoCoUITests/CoCoUITests/testProjectReferenceNotesAndAgenda)
+          fi
           if [ "$VALIDATION" = auth ]; then
             SKIP=(-only-testing:CoCoUITests/CoCoUITests/testAuthenticationAndAccountIsolation -only-testing:CoCoUITests/CoCoUITests/testRegistrationWaitsForEmailConfirmation -only-testing:CoCoUITests/CoCoUITests/testEmailCodeSignIn -only-testing:CoCoUITests/CoCoUITests/testModelUnavailablePreservesDraft -only-testing:CoCoUITests/CoCoUITests/testNativePagesAndRecovery -only-testing:CoCoUITests/CoCoUITests/testChatHistoryAndAttachments -only-testing:CoCoUITests/CoCoUITests/testChatOutlineNavigation)
           fi
@@ -148,7 +151,7 @@ jobs:
           path: clients/ios/Build/*.log
           retention-days: 14
       - name: Check denied system microphone permission
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -162,7 +165,7 @@ jobs:
             -only-testing:CoCoUITests/CoCoUITests/testPermissionDenialKeepsDraft \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" test-without-building | tee clients/ios/Build/permission.log
       - name: Check largest Dynamic Type
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -177,7 +180,7 @@ jobs:
             -only-testing:CoCoUITests/CoCoUITests/testLargeTextKeepsPrimaryActionReachable \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" test-without-building | tee clients/ios/Build/accessibility.log
       - name: Check native dark appearance
-        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.validation != 'workspace' && inputs.validation != 'context' && inputs.validation != 'reading' && inputs.validation != 'smoke' }}
         env:
           DEVICE: ${{ steps.simulator.outputs.udid }}
         run: |

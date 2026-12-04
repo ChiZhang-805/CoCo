@@ -37,7 +37,14 @@ final class CoCoUITests: XCTestCase {
 
     private func signOut(_ app: XCUIApplication) {
         dismissSystemIntroduction(app)
-        app.buttons["open-sidebar"].tap(); app.buttons["sidebar-settings"].tap()
+        app.buttons["open-sidebar"].tap()
+        let settings = app.buttons["sidebar-settings"]
+        if !settings.waitForExistence(timeout: 3) {
+            dismissSystemIntroduction(app)
+            app.buttons["open-sidebar"].tap()
+        }
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
         app.buttons["DroneDream account"].tap(); app.buttons["sign-out"].tap()
         let confirmation = app.buttons.matching(NSPredicate(format: "label == %@", "Sign out")).allElementsBoundByIndex.last
         XCTAssertNotNil(confirmation)
@@ -46,13 +53,24 @@ final class CoCoUITests: XCTestCase {
     }
 
     private func dismissSystemIntroduction(_ app: XCUIApplication, waitForPassword: Bool = false) {
-        // Exercise the real system UI without saving fixture passwords in Passwords.
-        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let passwordPrompt = system.staticTexts["Save Password?"]
-        let visible = waitForPassword ? passwordPrompt.waitForExistence(timeout: 3) : passwordPrompt.exists
-        if visible, system.buttons["Not Now"].exists { system.buttons["Not Now"].tap() }
-        let keyboardIntro = app.otherElements["UIContinuousPathIntroductionView"]
-        if keyboardIntro.exists { keyboardIntro.buttons["Continue"].tap() }
+        // AutoFill is a remote-hosted sheet: its button is exposed at app scope,
+        // even when its title is absent from both app and SpringBoard snapshots.
+        let notNow = app.buttons["Not Now"]
+        if waitForPassword ? notNow.waitForExistence(timeout: 3) : notNow.exists {
+            notNow.tap()
+            XCTAssertTrue(notNow.waitForNonExistence(timeout: 5))
+        }
+        let systemNotNow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Not Now"]
+        if systemNotNow.exists {
+            systemNotNow.tap()
+            XCTAssertTrue(systemNotNow.waitForNonExistence(timeout: 5))
+        }
+        // The first-use keyboard sheet can arrive after the first field tap.
+        let introduction = app.buttons["Continue"]
+        if app.keyboards.firstMatch.exists && introduction.waitForExistence(timeout: 1) {
+            introduction.tap()
+            XCTAssertTrue(introduction.waitForNonExistence(timeout: 5))
+        }
     }
 
     private func field(_ app: XCUIApplication) -> XCUIElement {
@@ -270,9 +288,13 @@ final class CoCoUITests: XCTestCase {
         title.tap(); title.typeText("Check the meeting point")
         let schedule = restored.switches["schedule-followup"]
         XCTAssertTrue(schedule.waitForExistence(timeout: 5))
-        // The accessibility frame includes the label; target the actual switch thumb.
-        schedule.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        XCTAssertEqual(schedule.value as? String, "1")
+        dismissSystemIntroduction(restored)
+        // Dismiss the keyboard before interacting with the form's date control.
+        restored.navigationBars.firstMatch.tap()
+        schedule.tap()
+        let scheduled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "1"), object: schedule)
+        XCTAssertEqual(XCTWaiter.wait(for: [scheduled], timeout: 5), .completed)
+        capture("followup-date-enabled")
         XCTAssertTrue(restored.switches["Remind me"].waitForExistence(timeout: 5))
         XCTAssertEqual(restored.switches["Remind me"].value as? String, "0")
         restored.buttons["save-followup"].tap()
@@ -454,6 +476,7 @@ final class CoCoUITests: XCTestCase {
         app.secureTextFields["auth-password"].typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "Test-password-123")
         app.buttons["auth-submit"].tap()
         XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 10))
+        dismissSystemIntroduction(app, waitForPassword: true)
         field(app).tap(); field(app).typeText("Private owner draft")
         signOut(app)
         authenticate(app, email: "second@example.test")
