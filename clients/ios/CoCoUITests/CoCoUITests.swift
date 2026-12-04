@@ -404,11 +404,16 @@ final class CoCoUITests: XCTestCase {
         let action = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "message-actions-")).firstMatch
         reveal(action, in: scroll, above: app.otherElements["composer"])
         action.tap(); app.buttons["Save message"].tap()
-        // Add real inline follow-ups so the original can scroll beyond the visible reading area.
-        for _ in 0..<3 {
-            reveal(action, in: scroll, above: app.otherElements["composer"])
-            action.tap(); app.buttons["Follow up…"].tap()
-            app.buttons["save-followup"].tap()
+        // Exercise a genuinely scrollable conversation. Three compact follow-up
+        // rows can fit entirely on an iPhone 15 Plus, so swiping that short chat
+        // cannot move the original message out of view.
+        for index in 1...3 {
+            field(app).tap()
+            field(app).typeText("Planning step \(index)\nCheck the meeting point.\nReview the route.\nPack a charger.\nConfirm the time.")
+            app.buttons["submit-task"].tap()
+            let replies = app.staticTexts.matching(identifier: "Response from test server.")
+            let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == %d", index + 1), object: replies)
+            XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 15), .completed)
         }
         let original = app.staticTexts.matching(identifier: "Save this planning note").firstMatch
         for _ in 0..<2 {
@@ -473,13 +478,31 @@ final class CoCoUITests: XCTestCase {
         app.buttons["save-followup"].tap()
         app.buttons["followup-options"].tap(); app.buttons["Add to Calendar…"].tap()
         XCTAssertTrue(app.navigationBars["New Event"].waitForExistence(timeout: 15))
+        let eventTitle = app.textFields.matching(NSPredicate(format: "value == %@", "Review the campus route")).firstMatch
+        XCTAssertTrue(eventTitle.waitForExistence(timeout: 5))
         capture("calendar-draft")
         app.buttons.matching(identifier: "Cancel").firstMatch.tap()
         let discard = app.buttons["Discard Changes"]
         if discard.waitForExistence(timeout: 5) { discard.tap() }
         XCTAssertTrue(app.navigationBars["New Event"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.buttons["complete-followup"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["complete-followup"].label, "Complete follow-up")
+        // Cancelling the system editor must leave the CoCo task intact. Reopen
+        // it and save through EventKit UI to exercise both delegate outcomes.
+        app.buttons["followup-options"].tap(); app.buttons["Add to Calendar…"].tap()
+        XCTAssertTrue(app.navigationBars["New Event"].waitForExistence(timeout: 15))
+        XCTAssertTrue(eventTitle.waitForExistence(timeout: 5))
+        let addEvent = app.navigationBars["New Event"].buttons["Add"]
+        XCTAssertTrue(addEvent.waitForExistence(timeout: 5))
+        XCTAssertTrue(addEvent.isEnabled)
+        addEvent.tap()
+        XCTAssertTrue(app.navigationBars["New Event"].waitForNonExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["complete-followup"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["complete-followup"].label, "Complete follow-up")
+        capture("calendar-saved-returned-to-task")
         app.buttons["Done"].tap()
+        field(app).tap(); field(app).typeText("Continue after calendar")
+        XCTAssertEqual(field(app).value as? String, "Continue after calendar")
         app.buttons["open-sidebar"].tap(); app.buttons["sidebar-settings"].tap()
         app.buttons["Voice & reading"].tap()
         XCTAssertTrue(app.buttons["Faster"].waitForExistence(timeout: 5))
