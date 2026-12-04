@@ -1,0 +1,61 @@
+{
+  "device": "iPhone 15 Plus",
+  "runtime": "iOS 26.5",
+  "format": "Unmodified XCTest PNG",
+  "frames": [
+    {
+      "file": "quoted-message.png",
+      "sha256": "29a0042d48fee57afcffc849ecdd8418ee95b673c2f5e006abdadb9a40547d1b",
+      "test": "CoCoUITests/testQuotedDraftAndTemplate()",
+      "attachment": "BD823DE6-531D-4C79-8867-91E5CDE7EC23.png",
+      "run": "47059141822",
+      "source_commit": "93928ae6713d4d60adde69e4752959a3e43e4163",
+      "application_commit": "16f7c21404f81f37932863663952d852c5eb2123"
+    },
+    {
+      "file": "prompt-template.png",
+      "sha256": "8b49264d862773dd2dd701415e007afcd076f2a13e3d8631e3a81745509df1db",
+      "test": "CoCoUITests/testQuotedDraftAndTemplate()",
+      "attachment": "47F73741-75EA-4292-B40E-9C96E283AB33.png",
+      "run": "47059141822",
+      "source_commit": "93928ae6713d4d60adde69e4752959a3e43e4163",
+      "application_commit": "16f7c21404f81f37932863663952d852c5eb2123"
+    },
+    {
+      "file": "quoted-draft.png",
+      "sha256": "410266df3e0a47f7001ba99bb02be549a55d1d0554a1dcee1ab2bd604a54f805",
+      "test": "CoCoUITests/testQuotedDraftAndTemplate()",
+      "attachment": "0B1DC4B9-097C-4A3D-8697-8B61697BFAF2.png",
+      "run": "47059141822",
+      "source_commit": "93928ae6713d4d60adde69e4752959a3e43e4163",
+      "application_commit": "16f7c21404f81f37932863663952d852c5eb2123"
+    },
+    {
+      "file": "project-reference-notes.png",
+      "sha256": "b05644f69f8060ae17ec474b9e62aced255b3f67d83cee459d9031bfec9508dc",
+      "test": "CoCoUITests/testProjectReferenceNotesAndAgenda()",
+      "attachment": "E7FC3F13-1EC1-4067-AFD3-CE6E940E6F59.png",
+      "run": "47059141822",
+      "source_commit": "93928ae6713d4d60adde69e4752959a3e43e4163",
+      "application_commit": "16f7c21404f81f37932863663952d852c5eb2123"
+    },
+    {
+      "file": "project-reference-editor.png",
+      "sha256": "ff771d72630a4413689f9cb5b037dd6e7ac51230db9c4a9cb2323c30c7a02ff3",
+      "test": "CoCoUITests/testProjectReferenceNotesAndAgenda()",
+      "attachment": "ACD845A7-E6C6-464C-9492-0AD7C9C8662C.png",
+      "run": "47059141822",
+      "source_commit": "93928ae6713d4d60adde69e4752959a3e43e4163",
+      "application_commit": "16f7c21404f81f37932863663952d852c5eb2123"
+    },
+    {
+      "file": "followup-agenda.png",
+      "sha256": "5ed9dca382c0e9418180ca8f4658e781933f75d3df4948be7c8482fbdcbc2944",
+      "test": "CoCoUITests/testProjectReferenceNotesAndAgenda()",
+      "attachment": "C76F8F78-F593-441A-8479-39C9BC43A19E.png",
+      "run": "47059141822",
+      "source_commit": "93928ae6713d4d60adde69e4752959a3e43e4163",
+      "application_commit": "16f7c21404f81f37932863663952d852c5eb2123"
+    }
+  ]
+}

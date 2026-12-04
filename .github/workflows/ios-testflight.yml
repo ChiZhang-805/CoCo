@@ -1,0 +1,98 @@
+name: CoCo TestFlight
+
+on:
+  workflow_call:
+    secrets:
+      APPLE_DISTRIBUTION_CERTIFICATE_BASE64:
+        required: false
+      APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_PROVISIONING_PROFILE_APP_BASE64:
+        required: false
+      APP_STORE_CONNECT_KEY_ID:
+        required: false
+      APP_STORE_CONNECT_ISSUER_ID:
+        required: false
+      APP_STORE_CONNECT_PRIVATE_KEY:
+        required: false
+      COCO_TESTER_EMAIL:
+        required: false
+    inputs:
+      mode:
+        type: string
+        default: validate
+      build_number:
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Unsigned Release check or signed internal-only upload
+        type: choice
+        default: validate
+        options: [validate, upload]
+      build_number:
+        description: Positive build number; blank uses this workflow run number
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coco-testflight
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    if: github.event_name == 'push' || inputs.mode == 'validate'
+    # Match the upload host; ARM hosted capacity can reject queued jobs.
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.6.app/Contents/Developer
+          xcodebuild -version
+      - name: Test upload recipient checks
+        run: node --test clients/ios/tests/testflight.test.mjs
+      - name: Validate unsigned device Release archive
+        env:
+          COCO_BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+        run: bash clients/ios/Archive.sh validate
+
+  upload:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'upload' && github.ref == 'refs/heads/ios/native-liquid-glass'
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    environment: testflight
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.6.app/Contents/Developer
+          xcodebuild -version
+      - name: Test upload recipient checks
+        run: node --test clients/ios/tests/testflight.test.mjs
+      - name: Verify recipients, sign and upload internal-only build
+        env:
+          COCO_BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+          APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_APP_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_APP_BASE64 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          COCO_TESTER_EMAIL: ${{ secrets.COCO_TESTER_EMAIL }}
+        run: bash clients/ios/Archive.sh upload

@@ -1,0 +1,129 @@
+{
+  "source_commit": "ea2b2c4596ef15639217eacd8c6c60e7d818d21a",
+  "application_commit": "883cb5a17219d7423d9041d1aa9a7753400a7d23",
+  "run": "47038967662",
+  "validation": "All six regression scenarios passed",
+  "device": "iPhone 15 Plus",
+  "runtime": "iOS 26.5",
+  "format": "Unmodified XCTest PNG",
+  "image_dimensions": [
+    1290,
+    2796
+  ],
+  "frames": [
+    {
+      "file": "sidebar-large-text.png",
+      "sha256": "bb1865f7905da0a969f502552bd4d279549b2c4a3a691e7cde7cdaae12f8bb93",
+      "test": "CoCoUITests/testLargeTextKeepsPrimaryActionReachable()",
+      "attachment": "130B9CB3-5B43-4AC8-BE7B-334038FD11A6.png"
+    },
+    {
+      "file": "order-review-large.png",
+      "sha256": "6275b5f184f5d42570395d38e16f5cd494a7d288349b0d77560cd8389d806bad",
+      "test": "CoCoUITests/testLargeTextKeepsPrimaryActionReachable()",
+      "attachment": "C5A735C2-D802-4D1C-8B1B-716A1F24F0B1.png"
+    },
+    {
+      "file": "dynamic-type.png",
+      "sha256": "21d99cfa03012dc3fd606b4be3b55b7078dc42e36c60a9e615bf4f50211153ba",
+      "test": "CoCoUITests/testLargeTextKeepsPrimaryActionReachable()",
+      "attachment": "87A58774-7E97-4DFF-BE15-BA7986DDBEA2.png"
+    },
+    {
+      "file": "history-search.png",
+      "sha256": "546a7d738e6ee9a665f2bd3f19e0b0319f212525f15e1aded29c28756c5116c5",
+      "test": "CoCoUITests/testChatHistoryAndAttachments()",
+      "attachment": "A9A3FF0F-9B1F-49F0-9124-0CBA32BA6C9F.png"
+    },
+    {
+      "file": "sidebar-history.png",
+      "sha256": "43ee19293888fedb769f765ffa5599e5c316d7d6db62e80bb4188bee6ef8ef39",
+      "test": "CoCoUITests/testChatHistoryAndAttachments()",
+      "attachment": "916AC0FD-C8C0-4327-8E4E-67439B6AF059.png"
+    },
+    {
+      "file": "attachment-preview.png",
+      "sha256": "dda0e96f007a81b30e9bbbbae1210e0a126168d4ce2fcbfcfaca920c3879f9ef",
+      "test": "CoCoUITests/testChatHistoryAndAttachments()",
+      "attachment": "BC35F393-C90E-4988-9A9E-2A8478C9FF22.png"
+    },
+    {
+      "file": "attachment-draft.png",
+      "sha256": "6ac037b40500fda5a51f189665444915868b7433b7e24e03137e04412b69400c",
+      "test": "CoCoUITests/testChatHistoryAndAttachments()",
+      "attachment": "900104FC-2A0B-41CC-8091-56592476EDA5.png"
+    },
+    {
+      "file": "file-picker.png",
+      "sha256": "bb24c8ade38bb83e4b702a38e0e5709cc18b74b718b04d360ff984ed4537139a",
+      "test": "CoCoUITests/testChatHistoryAndAttachments()",
+      "attachment": "C8B39D3C-B431-4D07-B33B-0BD1818319A2.png"
+    },
+    {
+      "file": "attachment-menu.png",
+      "sha256": "ef961de97661a9730c8ca6efce1eced062123ef2201434cc0552b17b4f3ca268",
+      "test": "CoCoUITests/testChatHistoryAndAttachments()",
+      "attachment": "E190C18A-C030-4FAA-9713-69C255B0754E.png"
+    },
+    {
+      "file": "order-review.png",
+      "sha256": "9852134457850ef149e02d85e5297ac30318d427e8b4f4cf74d04acae9456946",
+      "test": "CoCoUITests/testNativePagesAndRecovery()",
+      "attachment": "9006BBE5-0D22-4833-9472-F09B7DFC6748.png"
+    },
+    {
+      "file": "task-restored.png",
+      "sha256": "1b93db2703c7f278fc23904a524d89559068a37d0f69357dd4cfdec8d6c88173",
+      "test": "CoCoUITests/testNativePagesAndRecovery()",
+      "attachment": "946CF8B6-D85B-472F-8AF4-D24866117158.png"
+    },
+    {
+      "file": "sidebar.png",
+      "sha256": "92470464d4d3cfdbf88c3fc186076698b607a91629cdd119f1956273d0fb15e5",
+      "test": "CoCoUITests/testNativePagesAndRecovery()",
+      "attachment": "8824C664-200D-4F5B-A097-A3487E084A79.png"
+    },
+    {
+      "file": "chat-menu.png",
+      "sha256": "cbdcc070e16ace58dc81aa364800268066f53eddcddced6913154c4fd9507bd3",
+      "test": "CoCoUITests/testNativePagesAndRecovery()",
+      "attachment": "6F1E3E34-F80F-4E6D-A03C-B117C5960814.png"
+    },
+    {
+      "file": "task-chat.png",
+      "sha256": "540870ef605e4141f371185218442234257c5eee9ef31264954921edca02aa7c",
+      "test": "CoCoUITests/testNativePagesAndRecovery()",
+      "attachment": "F1E05A13-6B15-401E-B5CA-1B7B39DA64C3.png"
+    },
+    {
+      "file": "one-handed.png",
+      "sha256": "7ecb3718bc189d99d2db1a893d8cdf163fb9d836ad0ec25aec3050ce544072db",
+      "test": "CoCoUITests/testNativePagesAndRecovery()",
+      "attachment": "C7305BF1-185B-410B-B43C-D1C44CC0050A.png"
+    },
+    {
+      "file": "ask-light.png",
+      "sha256": "137739944b2942a2ae628b3e7a63460be39b34a1c0a23dcf626b29bab37f5b44",
+      "test": "CoCoUITests/testNativePagesAndRecovery()",
+      "attachment": "2676EC7C-6576-4763-9210-F65EC13B61E9.png"
+    },
+    {
+      "file": "sidebar-dark.png",
+      "sha256": "50412c591809a7c10ac127263cbfb1dc345ec67e0f87a7ccd47045f47a8ffb78",
+      "test": "CoCoUITests/testDarkAppearance()",
+      "attachment": "B259C89C-8EA4-4993-AB56-77D59614F6A8.png"
+    },
+    {
+      "file": "ask-dark.png",
+      "sha256": "cf6eb07123cb584a8247e1f31557d73674e0f20794f333c566873b1b247d6966",
+      "test": "CoCoUITests/testDarkAppearance()",
+      "attachment": "39AC6F76-D3C9-4E8D-8ADF-D6F03DF49060.png"
+    },
+    {
+      "file": "microphone-denied.png",
+      "sha256": "18bd1f8c267938eedee21aacf606c35be1adb74620c8603cffa807eb59caca34",
+      "test": "CoCoUITests/testPermissionDenialKeepsDraft()",
+      "attachment": "93A81F07-4D90-4E74-878D-D453AF564A9E.png"
+    }
+  ]
+}
